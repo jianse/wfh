@@ -202,6 +202,9 @@ pub async fn serve() -> Result<()> {
             // let rx3 = tx.subscribe();
             // await on both
             tokio::try_join!(flatten(http_handle), flatten(https_handle))?;
+
+            info!("all server stopped");
+
             Ok(())
         }
     }
@@ -224,6 +227,7 @@ async fn start_ctl_endpoint(tx: Sender<()>, rx: Receiver<()>) -> Result<()> {
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal(rx))
         .await;
+    info!("control endpoint stopped");
     Ok(())
 }
 
@@ -362,10 +366,12 @@ where
     let app = app_router(state);
 
     let service = app.into_make_service_with_connect_info::<SocketAddr>();
+    let addr = listener.local_addr()?;
 
     axum::serve(listener, service)
         .with_graceful_shutdown(shutdown_signal(rx))
         .await;
+    info!("app stopped addr :{:?}", addr);
     Ok(())
 }
 

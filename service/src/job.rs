@@ -83,7 +83,7 @@ where
         tokio::spawn(async move {
             // pin!(signal);
             signal.await;
-            trace!("received graceful shutdown signal");
+            trace!("job registry received graceful shutdown signal");
             drop(signal_rx);
         });
         for (_, (conf, job)) in jobs {
@@ -161,6 +161,8 @@ async fn run_job(conf: JobConf, job: BoxJob, tx: watch::Sender<()>) {
             unimplemented!("one time job")
         }
     }
+
+    info!("job {} stopped", job.name())
 }
 
 fn calc_dur(conf: &JobConf, retry: u32) -> Duration {
