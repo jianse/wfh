@@ -107,10 +107,12 @@ pub struct RawWorldState {
     #[serde(rename = "PrimeAccessAvailability")]
     pub prime_access_availability: PrimeAccessAvailability,
 
-    #[serde(rename = "PrimeVaultAvailabilities")]
+    /// this filed is not present when server is on mantaince mode
+    #[serde(rename = "PrimeVaultAvailabilities", default = "Vec::new")]
     pub prime_vault_availability: Vec<bool>,
 
-    #[serde(rename = "PrimeTokenAvailability")]
+    /// this filed is not present when server is on mantaince mode
+    #[serde(rename = "PrimeTokenAvailability", default = "bool::default")]
     pub prime_token_availability: bool,
 
     /// 日常特惠

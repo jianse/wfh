@@ -90,7 +90,7 @@ fn is_oodle_block<R: Read + Seek>(reader: &mut R) -> bool {
     buf[0] == 0x8C
 }
 
-fn decompress_oodle(src: &[u8], dest: &mut [u8]) {
+pub fn decompress_oodle(src: &[u8], dest: &mut [u8]) {
     unsafe {
         oodle_sys::OodleLZ_Decompress(
             src.as_ptr() as *const c_void,
@@ -109,6 +109,14 @@ fn decompress_oodle(src: &[u8], dest: &mut [u8]) {
             oodle_sys::OodleLZ_Decode_ThreadPhase_OodleLZ_Decode_ThreadPhaseAll,
         );
     }
+}
+
+/// Decompress a single Oodle block into a freshly allocated buffer of
+/// `out_size` bytes.
+pub fn oodle_decompress(src: &[u8], out_size: usize) -> Vec<u8> {
+    let mut dest = vec![0_u8; out_size];
+    decompress_oodle(src, &mut dest);
+    dest
 }
 
 fn decompress_lz(src: &[u8], dest: &mut [u8]) {

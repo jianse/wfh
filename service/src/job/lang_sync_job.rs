@@ -1,6 +1,4 @@
-use std::path::Path;
 use std::time::Duration;
-use std::time::SystemTime;
 
 use async_trait::async_trait;
 
@@ -31,20 +29,6 @@ impl Job for LangSyncJob {
         JobType::Periodic
     }
 
-    async fn bootstrap_run_duration(&self) -> Duration {
-        // run immediately when we have never synced, otherwise wait until the
-        // most recent sync in `cache/client` becomes `SYNC_INTERVAL` old
-        let cache_dir = self.state.deps.cache_dir().join(RESOURCE_CACHE_DIR);
-        match latest_modified(&cache_dir) {
-            Some(mtime) => {
-                let elapsed = SystemTime::now()
-                    .duration_since(mtime)
-                    .unwrap_or(Duration::ZERO);
-                SYNC_INTERVAL.saturating_sub(elapsed)
-            }
-            None => Duration::ZERO,
-        }
-    }
 
     async fn job_body(&self) -> BizResult<Option<Duration>> {
         let cache_dir = self.state.deps.cache_dir().join(RESOURCE_CACHE_DIR);
@@ -71,15 +55,4 @@ impl LangSyncJob {
     pub(super) fn boxed(self) -> Box<dyn Job + Send + Sync> {
         Box::new(self)
     }
-}
-
-/// Most recent modification time in `dir`, or `None` when the directory does
-/// not exist or is empty. Used as the "last sync time" of the cached resources.
-fn latest_modified(dir: &Path) -> Option<SystemTime> {
-    std::fs::read_dir(dir)
-        .ok()?
-        .filter_map(Result::ok)
-        .filter_map(|entry| entry.metadata().ok())
-        .filter_map(|meta| meta.modified().ok())
-        .max()
 }

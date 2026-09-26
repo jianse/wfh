@@ -6683,7 +6683,9 @@ dependencies = [
 name = "wf_cache"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
  "binrw",
+ "bytes",
  "eyre",
  "get-size2",
  "hex",

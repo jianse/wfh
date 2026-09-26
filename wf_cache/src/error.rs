@@ -16,6 +16,9 @@ pub enum CacheErr {
 
     #[error("invalid client index: {0}")]
     InvalidIndex(String),
+
+    #[error("invalid SHCC data")]
+    InvalidShcc,
 }
 
 pub type CacheResult<T> = Result<T, CacheErr>;

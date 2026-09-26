@@ -1,9 +1,9 @@
 {
-  "WorldSeed": "kajP+94zvE1MCqAZ1Onp0psL454ggjWGkNBncrXF/v+k0gdLjbqcMiCfXTG0KzUsxeFInXEW+QjtnDjwpR+bgd8Rz5EOSRZZyHZmr2v3MXrT+gWLR5cWe4bo17C4EuTtGGiq3Ki7HG/a3dtHCQsSmeNUirLf+B5ehEGhGsqxpDU=",
+  "WorldSeed": "AYcGgjwX/zk+J9ZTOOSTJ/7XS44lCN+gMMc+qbSm+WvsdVU/sHHDbSXfp4muYkpWBgKctXAM6XVpR5ccRI3aVS1VMICyqd9/mOZO0PNwaP8cDTUvoXWboUUtjM8nObj5cy+r5YY9uzs4hkLEh6uFh1eDuld9dtgfaMiOUpPdZLc=",
   "Version": 10,
   "MobileVersion": "5.3.5.0",
-  "BuildLabel": "2026.09.03.10.39/0KSJWJiHk7PJNG-TVm-bMQ",
-  "Time": 1789320994,
+  "BuildLabel": "2026.09.22.14.11/JzzcPoetDsqiC6i7XRsnsg",
+  "Time": 1790186474,
   "Events": [
     {
       "_id": {
@@ -390,6 +390,94 @@
   "Goals": [
     {
       "_id": {
+        "$oid": "5c7cb0d00000000000000000"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1789444800000"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790654400000"
+        }
+      },
+      "Node": "SolNode129",
+      "ScoreVar": "FissuresClosed",
+      "ScoreLocTag": "/Lotus/Language/G1Quests/HeatFissuresEventScore",
+      "Count": 34,
+      "HealthPct": 0.34,
+      "Regions": [
+        1
+      ],
+      "Desc": "/Lotus/Language/G1Quests/HeatFissuresEventName",
+      "ToolTip": "/Lotus/Language/G1Quests/HeatFissuresEventDesc",
+      "OptionalInMission": true,
+      "Tag": "HeatFissure",
+      "UpgradeIds": [
+        {
+          "$oid": "6aa79b75340a93d490171e39"
+        },
+        {
+          "$oid": "6aa79b75340a93d490171e3a"
+        }
+      ],
+      "Personal": true,
+      "Community": true,
+      "Goal": 100,
+      "Reward": {
+        "credits": 0,
+        "xp": 0,
+        "items": [
+          "/Lotus/StoreItems/Weapons/Corpus/LongGuns/CrpBFG/Vandal/VandalCrpBFG"
+        ],
+        "countedItems": []
+      },
+      "InterimGoals": [
+        5,
+        25,
+        50,
+        75
+      ],
+      "InterimRewards": [
+        {
+          "credits": 0,
+          "xp": 0,
+          "items": [
+            "/Lotus/StoreItems/Upgrades/Skins/Clan/OrbBadgeItem"
+          ],
+          "countedItems": []
+        },
+        {
+          "credits": 0,
+          "xp": 0,
+          "items": [
+            "/Lotus/StoreItems/Upgrades/Mods/DualSource/Shotgun/ShotgunMedicMod",
+            "/Lotus/StoreItems/Upgrades/Mods/DualSource/Rifle/SerratedRushMod"
+          ],
+          "countedItems": []
+        },
+        {
+          "credits": 0,
+          "xp": 0,
+          "items": [
+            "/Lotus/StoreItems/Upgrades/Mods/DualSource/Pistol/MultishotDodgeMod",
+            "/Lotus/StoreItems/Upgrades/Mods/DualSource/Melee/CritDamageChargeSpeedMod"
+          ],
+          "countedItems": []
+        },
+        {
+          "credits": 0,
+          "xp": 0,
+          "items": [
+            "/Lotus/StoreItems/Upgrades/Skins/Sigils/OrbSigil"
+          ],
+          "countedItems": []
+        }
+      ]
+    },
+    {
+      "_id": {
         "$oid": "6aa174700000000000000000"
       },
       "Activation": {
@@ -501,40 +589,40 @@
   "Sorties": [
     {
       "_id": {
-        "$oid": "6aa61c40211b178d65414c7f"
+        "$oid": "6ab34b413f23161672006bb9"
       },
       "Activation": {
         "$date": {
-          "$numberLong": "1789272000000"
+          "$numberLong": "1790136000000"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789358400000"
+          "$numberLong": "1790222400000"
         }
       },
       "Reward": "/Lotus/Types/Game/MissionDecks/SortieRewards",
-      "Seed": 60161,
-      "Boss": "SORTIE_BOSS_NEF",
+      "Seed": 48338,
+      "Boss": "SORTIE_BOSS_RUK",
       "ExtraDrops": [],
       "Variants": [
         {
-          "missionType": "MT_SABOTAGE",
-          "modifierType": "SORTIE_MODIFIER_SHOTGUN_ONLY",
-          "node": "SettlementNode15",
-          "tileset": "CorpusShipTileset"
+          "missionType": "MT_INTEL",
+          "modifierType": "SORTIE_MODIFIER_MAGNETIC",
+          "node": "SolNode31",
+          "tileset": "GrineerGalleonTileset"
         },
         {
-          "missionType": "MT_ARTIFACT",
-          "modifierType": "SORTIE_MODIFIER_PUNCTURE",
-          "node": "SolNode25",
-          "tileset": "CorpusGasCityTileset"
+          "missionType": "MT_SABOTAGE",
+          "modifierType": "SORTIE_MODIFIER_HAZARD_ICE",
+          "node": "SolNode196",
+          "tileset": "GrineerGalleonTileset"
         },
         {
           "missionType": "MT_RESCUE",
-          "modifierType": "SORTIE_MODIFIER_HAZARD_MAGNETIC",
-          "node": "SolNode78",
-          "tileset": "CorpusShipTileset"
+          "modifierType": "SORTIE_MODIFIER_BOW_ONLY",
+          "node": "SolNode36",
+          "tileset": "GrineerSettlementTileset"
         }
       ]
     }
@@ -542,33 +630,33 @@
   "LiteSorties": [
     {
       "_id": {
-        "$oid": "6a9dfb010503d1d23b73c164"
+        "$oid": "6ab0700039d26ee66e8424c7"
       },
       "Activation": {
         "$date": {
-          "$numberLong": "1788739200000"
+          "$numberLong": "1789948800000"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789344000000"
+          "$numberLong": "1790553600000"
         }
       },
       "Reward": "/Lotus/Types/Game/MissionDecks/ArchonSortieRewards",
-      "Seed": 48139,
-      "Boss": "SORTIE_BOSS_AMAR",
+      "Seed": 18032,
+      "Boss": "SORTIE_BOSS_BOREAL",
       "Missions": [
         {
-          "missionType": "MT_INTEL",
-          "node": "SolNode41"
+          "missionType": "MT_EXTERMINATION",
+          "node": "SolNode39"
         },
         {
           "missionType": "MT_TERRITORY",
-          "node": "SolNode36"
+          "node": "SolNode59"
         },
         {
           "missionType": "MT_ASSASSINATION",
-          "node": "SolNode99"
+          "node": "SolNode24"
         }
       ]
     }
@@ -576,672 +664,672 @@
   "SyndicateMissions": [
     {
       "_id": {
-        "$oid": "6aa61f89297906b131f3046f"
+        "$oid": "6ab34e886941c2e63b9a17df"
       },
       "Activation": {
         "$date": {
-          "$numberLong": "1789271944989"
+          "$numberLong": "1790135944663"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789358340000"
+          "$numberLong": "1790222340000"
         }
       },
       "Tag": "ArbitersSyndicate",
-      "Seed": 60161,
+      "Seed": 48338,
       "Nodes": [
-        "SolNode14",
-        "SolNode119",
+        "SolNode103",
+        "SolNode41",
+        "SettlementNode3",
+        "SolNode217",
+        "SolNode50",
         "SolNode39",
-        "SolNode709",
-        "SolNode17",
-        "SolNode42",
-        "SolNode406"
+        "SolNode64"
       ]
     },
     {
       "_id": {
-        "$oid": "6aa61f89297906b131f30470"
+        "$oid": "6ab34e886941c2e63b9a17e0"
       },
       "Activation": {
         "$date": {
-          "$numberLong": "1789271944989"
+          "$numberLong": "1790135944663"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789358340000"
+          "$numberLong": "1790222340000"
         }
       },
       "Tag": "CephalonSudaSyndicate",
-      "Seed": 34319,
+      "Seed": 78128,
       "Nodes": [
+        "SolNode11",
         "SolNode225",
+        "SolNode25",
+        "SolNode59",
+        "SolNode175",
+        "SolNode123",
+        "SolNode204"
+      ]
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e886941c2e63b9a17e3"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "KahlSyndicate",
+      "Seed": 52138,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e886941c2e63b9a17e2"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "EventSyndicate",
+      "Seed": 32086,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e886941c2e63b9a17e1"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "NecraloidSyndicate",
+      "Seed": 85465,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e886941c2e63b9a17e4"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "NewLokaSyndicate",
+      "Seed": 54571,
+      "Nodes": [
         "SolNode68",
-        "SolNode212",
         "SolNode23",
-        "SolNode405",
+        "SolNode12",
+        "SolNode135",
+        "SolNode42",
+        "SolNode74",
+        "SolNode10"
+      ]
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17e5"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "NightcapJournalSyndicate",
+      "Seed": 29964,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17e6"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "QuillsSyndicate",
+      "Seed": 12233,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17e7"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "PerrinSyndicate",
+      "Seed": 95710,
+      "Nodes": [
+        "SolNode224",
+        "SolNode45",
+        "SettlementNode14",
+        "SolNode708",
+        "SolNode188",
+        "SolNode79",
+        "SolNode137"
+      ]
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17e8"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "RadioLegion2Syndicate",
+      "Seed": 20100,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17e9"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "RadioLegion3Syndicate",
+      "Seed": 66129,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17ea"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "RadioLegionIntermission10Syndicate",
+      "Seed": 84045,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17eb"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "RadioLegionIntermission11Syndicate",
+      "Seed": 30950,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17ec"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "RadioLegionIntermission12Syndicate",
+      "Seed": 82457,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17ed"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "RadioLegionIntermission13Syndicate",
+      "Seed": 54927,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17ee"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "RadioLegionIntermission14Syndicate",
+      "Seed": 94345,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17ef"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "RadioLegionIntermission15Syndicate",
+      "Seed": 31888,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17f0"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "RadioLegionIntermission16Syndicate",
+      "Seed": 6132,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17f1"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "RadioLegionIntermission2Syndicate",
+      "Seed": 51955,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17f2"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "RadioLegionIntermission3Syndicate",
+      "Seed": 56086,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17f3"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "RadioLegionIntermission4Syndicate",
+      "Seed": 79327,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17f4"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "RadioLegionIntermission5Syndicate",
+      "Seed": 45444,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17f5"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "RadioLegionIntermission6Syndicate",
+      "Seed": 96720,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17f6"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "RadioLegionIntermission7Syndicate",
+      "Seed": 16181,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17f7"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "RadioLegionIntermission8Syndicate",
+      "Seed": 16480,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17f8"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "RadioLegionIntermission9Syndicate",
+      "Seed": 95456,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17f9"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "RadioLegionIntermissionSyndicate",
+      "Seed": 58358,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17fa"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "RadioLegionSyndicate",
+      "Seed": 6728,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17fb"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "RedVeilSyndicate",
+      "Seed": 93960,
+      "Nodes": [
+        "SolNode66",
+        "SolNode15",
+        "SolNode223",
+        "SolNode19",
+        "SolNode30",
+        "SolNode401",
+        "SolNode88"
+      ]
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17fc"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "VentKidsSyndicate",
+      "Seed": 41344,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17fd"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "VoxSyndicate",
+      "Seed": 56560,
+      "Nodes": []
+    },
+    {
+      "_id": {
+        "$oid": "6ab34e896941c2e63b9a17fe"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790135944663"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790222340000"
+        }
+      },
+      "Tag": "SteelMeridianSyndicate",
+      "Seed": 85022,
+      "Nodes": [
+        "SolNode130",
+        "SolNode14",
+        "SolNode139",
+        "SettlementNode12",
+        "SolNode78",
         "SolNode93",
         "SolNode73"
       ]
     },
     {
       "_id": {
-        "$oid": "6aa61f89297906b131f30471"
+        "$oid": "6ab409b40000000000000002"
       },
       "Activation": {
         "$date": {
-          "$numberLong": "1789271944989"
+          "$numberLong": "1790183860886"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "NecraloidSyndicate",
-      "Seed": 88800,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f30472"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "EventSyndicate",
-      "Seed": 55354,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f30473"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "KahlSyndicate",
-      "Seed": 73426,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f30474"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "NewLokaSyndicate",
-      "Seed": 55669,
-      "Nodes": [
-        "SolNode30",
-        "SolNode59",
-        "SolNode67",
-        "SolNode135",
-        "SettlementNode11",
-        "SolNode162",
-        "SolNode407"
-      ]
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f30475"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "NightcapJournalSyndicate",
-      "Seed": 61540,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f30476"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "QuillsSyndicate",
-      "Seed": 2631,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f30477"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "PerrinSyndicate",
-      "Seed": 89683,
-      "Nodes": [
-        "SolNode79",
-        "SolNode101",
-        "SolNode96",
-        "SolNode137",
-        "SolNode224",
-        "SolNode64",
-        "SolNode16"
-      ]
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f30478"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "RadioLegion2Syndicate",
-      "Seed": 1033,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f30479"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "RadioLegion3Syndicate",
-      "Seed": 25946,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f3047a"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "RadioLegionIntermission10Syndicate",
-      "Seed": 41574,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f3047b"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "RadioLegionIntermission11Syndicate",
-      "Seed": 97608,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f3047c"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "RadioLegionIntermission12Syndicate",
-      "Seed": 73370,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f3047d"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "RadioLegionIntermission13Syndicate",
-      "Seed": 33365,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f3047e"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "RadioLegionIntermission14Syndicate",
-      "Seed": 49507,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f3047f"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "RadioLegionIntermission15Syndicate",
-      "Seed": 90006,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f30480"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "RadioLegionIntermission16Syndicate",
-      "Seed": 74925,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f30481"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "RadioLegionIntermission2Syndicate",
-      "Seed": 98397,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f30482"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "RadioLegionIntermission3Syndicate",
-      "Seed": 17524,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f30483"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "RadioLegionIntermission4Syndicate",
-      "Seed": 7921,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f30484"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "RadioLegionIntermission5Syndicate",
-      "Seed": 85945,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f30485"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "RadioLegionIntermission6Syndicate",
-      "Seed": 97586,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f30486"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "RadioLegionIntermission7Syndicate",
-      "Seed": 74017,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f30487"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "RadioLegionIntermission8Syndicate",
-      "Seed": 53817,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f30488"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "RadioLegionIntermission9Syndicate",
-      "Seed": 71862,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f30489"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "RadioLegionIntermissionSyndicate",
-      "Seed": 14883,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f3048a"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "RadioLegionSyndicate",
-      "Seed": 43679,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f3048b"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "RedVeilSyndicate",
-      "Seed": 82018,
-      "Nodes": [
-        "SolNode741",
-        "SolNode412",
-        "SolNode50",
-        "SolNode223",
-        "SettlementNode2",
-        "SolNode122",
-        "SolNode189"
-      ]
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f3048c"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "VentKidsSyndicate",
-      "Seed": 29324,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f3048d"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "VoxSyndicate",
-      "Seed": 63548,
-      "Nodes": []
-    },
-    {
-      "_id": {
-        "$oid": "6aa61f89297906b131f3048e"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789271944989"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789358340000"
-        }
-      },
-      "Tag": "SteelMeridianSyndicate",
-      "Seed": 77992,
-      "Nodes": [
-        "SolNode22",
-        "SolNode45",
-        "SolNode100",
-        "SolNode209",
-        "SolNode181",
-        "SolNode130",
-        "SettlementNode1"
-      ]
-    },
-    {
-      "_id": {
-        "$oid": "6aa6db200000000000000002"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789319968905"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789328967778"
+          "$numberLong": "1790192859759"
         }
       },
       "Tag": "EntratiSyndicate",
-      "Seed": 59197,
+      "Seed": 99486,
       "Nodes": [],
       "Jobs": [
         {
           "jobType": "/Lotus/Types/Gameplay/InfestedMicroplanet/Jobs/DeimosGrnSurvivorBounty",
-          "rewards": "/Lotus/Types/Game/MissionDecks/DeimosMissionRewards/TierATableARewards",
+          "rewards": "/Lotus/Types/Game/MissionDecks/DeimosMissionRewards/TierATableBRewards",
           "masteryReq": 0,
           "minEnemyLevel": 5,
           "maxEnemyLevel": 15,
           "xpAmounts": [
-            4,
-            4,
-            4
+            5,
+            5,
+            5
           ]
         },
         {
-          "jobType": "/Lotus/Types/Gameplay/InfestedMicroplanet/Jobs/DeimosCrpSurvivorBounty",
-          "rewards": "/Lotus/Types/Game/MissionDecks/DeimosMissionRewards/TierCTableARewards",
+          "jobType": "/Lotus/Types/Gameplay/InfestedMicroplanet/Jobs/DeimosPurifyBounty",
+          "rewards": "/Lotus/Types/Game/MissionDecks/DeimosMissionRewards/TierCTableBRewards",
           "masteryReq": 1,
           "minEnemyLevel": 15,
           "maxEnemyLevel": 25,
           "xpAmounts": [
-            10,
-            10,
-            10
+            9,
+            9,
+            9
           ]
         },
         {
-          "jobType": "/Lotus/Types/Gameplay/InfestedMicroplanet/Jobs/DeimosEndlessPurifyBounty",
+          "jobType": "/Lotus/Types/Gameplay/InfestedMicroplanet/Jobs/DeimosEndlessExcavateBounty",
           "rewards": "/Lotus/Types/Game/MissionDecks/DeimosMissionRewards/TierBTableARewards",
           "masteryReq": 5,
           "minEnemyLevel": 25,
@@ -1254,20 +1342,20 @@
           ]
         },
         {
-          "jobType": "/Lotus/Types/Gameplay/InfestedMicroplanet/Jobs/DeimosPurifyBounty",
+          "jobType": "/Lotus/Types/Gameplay/InfestedMicroplanet/Jobs/DeimosExcavateBounty",
           "rewards": "/Lotus/Types/Game/MissionDecks/DeimosMissionRewards/TierDTableARewards",
           "masteryReq": 2,
           "minEnemyLevel": 30,
           "maxEnemyLevel": 40,
           "xpAmounts": [
-            18,
-            18,
-            18,
-            28
+            19,
+            19,
+            19,
+            29
           ]
         },
         {
-          "jobType": "/Lotus/Types/Gameplay/InfestedMicroplanet/Jobs/DeimosExcavateBounty",
+          "jobType": "/Lotus/Types/Gameplay/InfestedMicroplanet/Jobs/DeimosKeyPiecesBounty",
           "rewards": "/Lotus/Types/Game/MissionDecks/DeimosMissionRewards/TierETableARewards",
           "masteryReq": 3,
           "minEnemyLevel": 40,
@@ -1277,7 +1365,7 @@
             22,
             22,
             22,
-            43
+            44
           ]
         },
         {
@@ -1340,112 +1428,112 @@
     },
     {
       "_id": {
-        "$oid": "6aa6db200000000000000004"
+        "$oid": "6ab409b40000000000000004"
       },
       "Activation": {
         "$date": {
-          "$numberLong": "1789319968905"
+          "$numberLong": "1790183860886"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789328967778"
+          "$numberLong": "1790192859759"
         }
       },
       "Tag": "EntratiLabSyndicate",
-      "Seed": 59197,
+      "Seed": 99487,
       "Nodes": []
     },
     {
       "_id": {
-        "$oid": "6aa6db200000000000000006"
+        "$oid": "6ab409b40000000000000006"
       },
       "Activation": {
         "$date": {
-          "$numberLong": "1789319968905"
+          "$numberLong": "1790183860886"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789328967778"
+          "$numberLong": "1790192859759"
         }
       },
       "Tag": "HexSyndicate",
-      "Seed": 59197,
+      "Seed": 99487,
       "Nodes": []
     },
     {
       "_id": {
-        "$oid": "6aa6db200000000000000010"
+        "$oid": "6ab409b40000000000000010"
       },
       "Activation": {
         "$date": {
-          "$numberLong": "1789319968905"
+          "$numberLong": "1790183860886"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789328967778"
+          "$numberLong": "1790192859759"
         }
       },
       "Tag": "CetusSyndicate",
-      "Seed": 59197,
+      "Seed": 99486,
       "Nodes": [],
       "Jobs": [
         {
-          "jobType": "/Lotus/Types/Gameplay/Eidolon/Jobs/AttritionBountyCap",
-          "rewards": "/Lotus/Types/Game/MissionDecks/EidolonJobMissionRewards/TierATableARewards",
+          "jobType": "/Lotus/Types/Gameplay/Eidolon/Jobs/ReclamationBountyTheft",
+          "rewards": "/Lotus/Types/Game/MissionDecks/EidolonJobMissionRewards/TierATableBRewards",
           "masteryReq": 0,
           "minEnemyLevel": 5,
           "maxEnemyLevel": 15,
           "xpAmounts": [
-            340,
-            340,
-            340
+            430,
+            430,
+            430
           ]
         },
         {
-          "jobType": "/Lotus/Types/Gameplay/Eidolon/Jobs/AttritionBountyExt",
-          "rewards": "/Lotus/Types/Game/MissionDecks/EidolonJobMissionRewards/TierBTableARewards",
+          "jobType": "/Lotus/Types/Gameplay/Eidolon/Jobs/CaptureBountyCapOne",
+          "rewards": "/Lotus/Types/Game/MissionDecks/EidolonJobMissionRewards/TierBTableBRewards",
           "masteryReq": 1,
           "minEnemyLevel": 10,
           "maxEnemyLevel": 30,
           "xpAmounts": [
-            700,
-            700,
-            700
+            600,
+            600,
+            600
           ]
         },
         {
-          "jobType": "/Lotus/Types/Gameplay/Eidolon/Jobs/ReclamationBountyTheft",
-          "rewards": "/Lotus/Types/Game/MissionDecks/EidolonJobMissionRewards/TierCTableARewards",
+          "jobType": "/Lotus/Types/Gameplay/Eidolon/Jobs/RescueBountyResc",
+          "rewards": "/Lotus/Types/Game/MissionDecks/EidolonJobMissionRewards/TierCTableBRewards",
           "masteryReq": 2,
           "minEnemyLevel": 20,
           "maxEnemyLevel": 40,
           "xpAmounts": [
-            640,
-            640,
-            640,
-            950
+            670,
+            670,
+            670,
+            990
           ]
         },
         {
-          "jobType": "/Lotus/Types/Gameplay/Eidolon/Jobs/AttritionBountySab",
-          "rewards": "/Lotus/Types/Game/MissionDecks/EidolonJobMissionRewards/TierDTableARewards",
+          "jobType": "/Lotus/Types/Gameplay/Eidolon/Jobs/ReclamationBountyCap",
+          "rewards": "/Lotus/Types/Game/MissionDecks/EidolonJobMissionRewards/TierDTableBRewards",
           "masteryReq": 3,
           "minEnemyLevel": 30,
           "maxEnemyLevel": 50,
           "xpAmounts": [
-            600,
-            600,
-            600,
-            600,
-            1180
+            630,
+            630,
+            630,
+            630,
+            1230
           ]
         },
         {
-          "jobType": "/Lotus/Types/Gameplay/Eidolon/Jobs/SabotageBountySab",
-          "rewards": "/Lotus/Types/Game/MissionDecks/EidolonJobMissionRewards/TierETableARewards",
+          "jobType": "/Lotus/Types/Gameplay/Eidolon/Jobs/ReclamationBountyCache",
+          "rewards": "/Lotus/Types/Game/MissionDecks/EidolonJobMissionRewards/TierETableBRewards",
           "masteryReq": 5,
           "minEnemyLevel": 40,
           "maxEnemyLevel": 60,
@@ -1454,12 +1542,12 @@
             730,
             730,
             730,
-            1440
+            1430
           ]
         },
         {
-          "jobType": "/Lotus/Types/Gameplay/Eidolon/Jobs/ReclamationBountyCap",
-          "rewards": "/Lotus/Types/Game/MissionDecks/EidolonJobMissionRewards/TierETableARewards",
+          "jobType": "/Lotus/Types/Gameplay/Eidolon/Jobs/AttritionBountyCap",
+          "rewards": "/Lotus/Types/Game/MissionDecks/EidolonJobMissionRewards/TierETableBRewards",
           "masteryReq": 10,
           "minEnemyLevel": 100,
           "maxEnemyLevel": 100,
@@ -1473,7 +1561,7 @@
         },
         {
           "jobType": "/Lotus/Types/Gameplay/Eidolon/Jobs/Narmer/AttritionBountyExt",
-          "rewards": "/Lotus/Types/Game/MissionDecks/EidolonJobMissionRewards/NarmerTableARewards",
+          "rewards": "/Lotus/Types/Game/MissionDecks/EidolonJobMissionRewards/NarmerTableBRewards",
           "masteryReq": 0,
           "minEnemyLevel": 50,
           "maxEnemyLevel": 70,
@@ -1489,25 +1577,25 @@
     },
     {
       "_id": {
-        "$oid": "6aa6db200000000000000033"
+        "$oid": "6ab409b40000000000000033"
       },
       "Activation": {
         "$date": {
-          "$numberLong": "1789319968905"
+          "$numberLong": "1790183860886"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789328967778"
+          "$numberLong": "1790192859759"
         }
       },
       "Tag": "SolarisSyndicate",
-      "Seed": 59197,
+      "Seed": 99486,
       "Nodes": [],
       "Jobs": [
         {
-          "jobType": "/Lotus/Types/Gameplay/Venus/Jobs/VenusIntelJobSpy",
-          "rewards": "/Lotus/Types/Game/MissionDecks/VenusJobMissionRewards/VenusTierATableARewards",
+          "jobType": "/Lotus/Types/Gameplay/Venus/Jobs/VenusSpyJobSpy",
+          "rewards": "/Lotus/Types/Game/MissionDecks/VenusJobMissionRewards/VenusTierATableBRewards",
           "masteryReq": 0,
           "minEnemyLevel": 5,
           "maxEnemyLevel": 15,
@@ -1518,61 +1606,61 @@
           ]
         },
         {
-          "jobType": "/Lotus/Types/Gameplay/Venus/Jobs/VenusPreservationJobRecovery",
-          "rewards": "/Lotus/Types/Game/MissionDecks/VenusJobMissionRewards/VenusTierBTableARewards",
+          "jobType": "/Lotus/Types/Gameplay/Venus/Jobs/VenusTheftJobResource",
+          "rewards": "/Lotus/Types/Game/MissionDecks/VenusJobMissionRewards/VenusTierBTableBRewards",
           "masteryReq": 1,
           "minEnemyLevel": 10,
           "maxEnemyLevel": 30,
           "xpAmounts": [
-            600,
-            600,
-            600
+            690,
+            690,
+            690
           ]
         },
         {
-          "jobType": "/Lotus/Types/Gameplay/Venus/Jobs/VenusTheftJobAmbush",
-          "rewards": "/Lotus/Types/Game/MissionDecks/VenusJobMissionRewards/VenusTierCTableARewards",
+          "jobType": "/Lotus/Types/Gameplay/Venus/Jobs/VenusHelpingJobSpy",
+          "rewards": "/Lotus/Types/Game/MissionDecks/VenusJobMissionRewards/VenusTierCTableBRewards",
           "masteryReq": 2,
           "minEnemyLevel": 20,
           "maxEnemyLevel": 40,
           "xpAmounts": [
-            630,
-            630,
-            630,
-            930
-          ]
-        },
-        {
-          "jobType": "/Lotus/Types/Gameplay/Venus/Jobs/VenusPreservationJobResource",
-          "rewards": "/Lotus/Types/Game/MissionDecks/VenusJobMissionRewards/VenusTierDTableARewards",
-          "masteryReq": 3,
-          "minEnemyLevel": 30,
-          "maxEnemyLevel": 50,
-          "xpAmounts": [
-            610,
-            610,
-            610,
-            610,
-            1200
-          ]
-        },
-        {
-          "jobType": "/Lotus/Types/Gameplay/Venus/Jobs/VenusPreservationJobDefense",
-          "rewards": "/Lotus/Types/Game/MissionDecks/VenusJobMissionRewards/VenusTierETableARewards",
-          "masteryReq": 5,
-          "minEnemyLevel": 40,
-          "maxEnemyLevel": 60,
-          "xpAmounts": [
-            680,
-            680,
-            680,
-            680,
-            1340
+            590,
+            590,
+            590,
+            870
           ]
         },
         {
           "jobType": "/Lotus/Types/Gameplay/Venus/Jobs/VenusTheftJobExcavation",
-          "rewards": "/Lotus/Types/Game/MissionDecks/VenusJobMissionRewards/VenusTierETableARewards",
+          "rewards": "/Lotus/Types/Game/MissionDecks/VenusJobMissionRewards/VenusTierDTableBRewards",
+          "masteryReq": 3,
+          "minEnemyLevel": 30,
+          "maxEnemyLevel": 50,
+          "xpAmounts": [
+            580,
+            580,
+            580,
+            580,
+            1140
+          ]
+        },
+        {
+          "jobType": "/Lotus/Types/Gameplay/Venus/Jobs/VenusChaosJobAssassinate",
+          "rewards": "/Lotus/Types/Game/MissionDecks/VenusJobMissionRewards/VenusTierETableBRewards",
+          "masteryReq": 5,
+          "minEnemyLevel": 40,
+          "maxEnemyLevel": 60,
+          "xpAmounts": [
+            710,
+            710,
+            710,
+            710,
+            1400
+          ]
+        },
+        {
+          "jobType": "/Lotus/Types/Gameplay/Venus/Jobs/VenusIntelJobResource",
+          "rewards": "/Lotus/Types/Game/MissionDecks/VenusJobMissionRewards/VenusTierETableBRewards",
           "masteryReq": 10,
           "minEnemyLevel": 100,
           "maxEnemyLevel": 100,
@@ -1586,384 +1674,405 @@
         },
         {
           "jobType": "/Lotus/Types/Gameplay/Venus/Jobs/Narmer/NarmerVenusCullJobExterminate",
-          "rewards": "/Lotus/Types/Game/MissionDecks/EidolonJobMissionRewards/NarmerTableARewards",
+          "rewards": "/Lotus/Types/Game/MissionDecks/EidolonJobMissionRewards/NarmerTableBRewards",
           "masteryReq": 0,
           "minEnemyLevel": 50,
           "maxEnemyLevel": 70,
           "xpAmounts": [
-            830,
-            830,
-            830,
-            830,
-            1620
+            790,
+            790,
+            790,
+            790,
+            1550
           ]
         }
       ]
     },
     {
       "_id": {
-        "$oid": "6aa6db200000000000000037"
+        "$oid": "6ab409b40000000000000037"
       },
       "Activation": {
         "$date": {
-          "$numberLong": "1789319968905"
+          "$numberLong": "1790183860886"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789328967778"
+          "$numberLong": "1790192859759"
         }
       },
       "Tag": "ZarimanSyndicate",
-      "Seed": 59197,
+      "Seed": 99487,
       "Nodes": []
     }
   ],
   "ActiveMissions": [
     {
       "_id": {
-        "$oid": "6aa6c8494acc2c68f670b0a8"
-      },
-      "Region": 15,
-      "Seed": 49547,
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789315145046"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789321459042"
-        }
-      },
-      "Node": "SolNode403",
-      "MissionType": "MT_MOBILE_DEFENSE",
-      "Modifier": "VoidT4"
-    },
-    {
-      "_id": {
-        "$oid": "6aa6c8c17fc18496c6bb4f2d"
-      },
-      "Region": 10,
-      "Seed": 54622,
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789315265137"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789322345219"
-        }
-      },
-      "Node": "SolNode140",
-      "MissionType": "MT_MOBILE_DEFENSE",
-      "Modifier": "VoidT2"
-    },
-    {
-      "_id": {
-        "$oid": "6aa6ca64a76cd78fd7dde18f"
-      },
-      "Region": 18,
-      "Seed": 31924,
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789315684791"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789321066031"
-        }
-      },
-      "Node": "SolNode310",
-      "MissionType": "MT_SURVIVAL",
-      "Modifier": "VoidT6"
-    },
-    {
-      "_id": {
-        "$oid": "6aa6ccf948a4ce7b7db429db"
+        "$oid": "6ab3ffb87809042f38d2ad91"
       },
       "Region": 2,
-      "Seed": 84998,
+      "Seed": 42414,
       "Activation": {
         "$date": {
-          "$numberLong": "1789316345466"
+          "$numberLong": "1790181304865"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789321849042"
+          "$numberLong": "1790186564127"
         }
       },
       "Node": "SolNode2",
       "MissionType": "MT_MOBILE_DEFENSE",
-      "Modifier": "VoidT1"
-    },
-    {
-      "_id": {
-        "$oid": "6aa6d2d4b9192c748765d11f"
-      },
-      "Region": 15,
-      "Seed": 7682,
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789317844696"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789323187704"
-        }
-      },
-      "Node": "SolNode405",
-      "MissionType": "MT_SURVIVAL",
-      "Modifier": "VoidT3",
-      "Hard": true
-    },
-    {
-      "_id": {
-        "$oid": "6aa6d2d4b9192c748765d120"
-      },
-      "Region": 7,
-      "Seed": 65785,
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789317844696"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789324534748"
-        }
-      },
-      "Node": "SolNode122",
-      "MissionType": "MT_DEFENSE",
-      "Modifier": "VoidT3",
-      "Hard": true
-    },
-    {
-      "_id": {
-        "$oid": "6aa6d52c00a83c704ea51f6b"
-      },
-      "Region": 19,
-      "Seed": 18350,
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789318444800"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789324808447"
-        }
-      },
-      "Node": "SolNode745",
-      "MissionType": "MT_ARTIFACT",
-      "Modifier": "VoidT5",
-      "Hard": true
-    },
-    {
-      "_id": {
-        "$oid": "6aa6d70e3b456a5f6eeca76f"
-      },
-      "Region": 2,
-      "Seed": 20055,
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789318926118"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789325720998"
-        }
-      },
-      "Node": "SolNode22",
-      "MissionType": "MT_DEFENSE",
       "Modifier": "VoidT1",
       "Hard": true
     },
     {
       "_id": {
-        "$oid": "6aa6d70e3b456a5f6eeca770"
+        "$oid": "6ab400e5bae3dad920727425"
       },
-      "Region": 3,
-      "Seed": 24696,
+      "Region": 5,
+      "Seed": 83813,
       "Activation": {
         "$date": {
-          "$numberLong": "1789318926118"
+          "$numberLong": "1790181605037"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789322954818"
+          "$numberLong": "1790186899069"
         }
       },
-      "Node": "SolNode59",
-      "MissionType": "MT_MOBILE_DEFENSE",
-      "Modifier": "VoidT1",
-      "Hard": true
+      "Node": "SolNode126",
+      "MissionType": "MT_RESCUE",
+      "Modifier": "VoidT2"
     },
     {
       "_id": {
-        "$oid": "6aa6d70e3b456a5f6eeca771"
+        "$oid": "6ab40649d46fd6725fb8fb58"
       },
-      "Region": 4,
-      "Seed": 53618,
+      "Region": 17,
+      "Seed": 51166,
       "Activation": {
         "$date": {
-          "$numberLong": "1789318926118"
+          "$numberLong": "1790182984963"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789325286402"
+          "$numberLong": "1790188950105"
         }
       },
-      "Node": "SolNode14",
-      "MissionType": "MT_EXTERMINATION",
-      "Modifier": "VoidT1",
-      "Hard": true
-    },
-    {
-      "_id": {
-        "$oid": "6aa6d7c1346b093e9ce91a64"
-      },
-      "Region": 22,
-      "Seed": 78626,
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789319105714"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789323482270"
-        }
-      },
-      "Node": "SolNode232",
-      "MissionType": "MT_VOID_CASCADE",
+      "Node": "SolNode718",
+      "MissionType": "MT_ALCHEMY",
       "Modifier": "VoidT6",
       "Hard": true
     },
     {
       "_id": {
-        "$oid": "6aa6d7c1346b093e9ce91a65"
+        "$oid": "6ab40649d46fd6725fb8fb59"
       },
-      "Region": 16,
-      "Seed": 4098,
+      "Region": 18,
+      "Seed": 89140,
       "Activation": {
         "$date": {
-          "$numberLong": "1789319105714"
+          "$numberLong": "1790182984963"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789325053580"
+          "$numberLong": "1790190155673"
         }
       },
-      "Node": "SettlementNode1",
-      "MissionType": "MT_EXTERMINATION",
-      "Modifier": "VoidT2",
+      "Node": "SolNode310",
+      "MissionType": "MT_SURVIVAL",
+      "Modifier": "VoidT6",
       "Hard": true
     },
     {
       "_id": {
-        "$oid": "6aa6d7c1346b093e9ce91a66"
+        "$oid": "6ab40649d46fd6725fb8fb5a"
+      },
+      "Region": 22,
+      "Seed": 51395,
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790182984963"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790188430542"
+        }
+      },
+      "Node": "SolNode230",
+      "MissionType": "MT_CORRUPTION",
+      "Modifier": "VoidT6",
+      "Hard": true
+    },
+    {
+      "_id": {
+        "$oid": "6ab40684ab322c819a4e9c06"
+      },
+      "Region": 4,
+      "Seed": 86254,
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790183044486"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790187371768"
+        }
+      },
+      "Node": "SolNode41",
+      "MissionType": "MT_INTEL",
+      "Modifier": "VoidT1"
+    },
+    {
+      "_id": {
+        "$oid": "6ab40684ab322c819a4e9c07"
+      },
+      "Region": 3,
+      "Seed": 34071,
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790183044486"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790189727697"
+        }
+      },
+      "Node": "SolNode75",
+      "MissionType": "MT_SABOTAGE",
+      "Modifier": "VoidT1"
+    },
+    {
+      "_id": {
+        "$oid": "6ab40be9ecbeb6f29181ade3"
+      },
+      "Region": 15,
+      "Seed": 46447,
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790184425255"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790190525684"
+        }
+      },
+      "Node": "SolNode400",
+      "MissionType": "MT_EXTERMINATION",
+      "Modifier": "VoidT4"
+    },
+    {
+      "_id": {
+        "$oid": "6ab40be9ecbeb6f29181ade4"
+      },
+      "Region": 11,
+      "Seed": 89771,
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790184425255"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790188930500"
+        }
+      },
+      "Node": "SolNode172",
+      "MissionType": "MT_TERRITORY",
+      "Modifier": "VoidT4"
+    },
+    {
+      "_id": {
+        "$oid": "6ab40be9ecbeb6f29181ade5"
       },
       "Region": 5,
-      "Seed": 16147,
+      "Seed": 3056,
       "Activation": {
         "$date": {
-          "$numberLong": "1789319105714"
+          "$numberLong": "1790184425255"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789324079718"
+          "$numberLong": "1790188500138"
         }
       },
-      "Node": "SolNode88",
-      "MissionType": "MT_SABOTAGE",
+      "Node": "SolNode100",
+      "MissionType": "MT_SURVIVAL",
       "Modifier": "VoidT2",
       "Hard": true
     },
     {
       "_id": {
-        "$oid": "6aa6d7c1346b093e9ce91a67"
+        "$oid": "6ab40be9ecbeb6f29181ade6"
       },
-      "Region": 10,
-      "Seed": 8032,
+      "Region": 6,
+      "Seed": 22100,
       "Activation": {
         "$date": {
-          "$numberLong": "1789319105714"
+          "$numberLong": "1790184425255"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789326037113"
+          "$numberLong": "1790190718249"
         }
       },
-      "Node": "SolNode147",
-      "MissionType": "MT_TERRITORY",
+      "Node": "SolNode96",
+      "MissionType": "MT_SURVIVAL",
       "Modifier": "VoidT2",
       "Hard": true
     },
     {
       "_id": {
-        "$oid": "6aa6d875c9128080a4ddbfa7"
+        "$oid": "6ab40e7c8c68b6213cdc5b64"
+      },
+      "Region": 17,
+      "Seed": 21701,
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790185084822"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790192054358"
+        }
+      },
+      "Node": "SolNode717",
+      "MissionType": "MT_SURVIVAL",
+      "Modifier": "VoidT6"
+    },
+    {
+      "_id": {
+        "$oid": "6ab40e7c8c68b6213cdc5b65"
       },
       "Region": 8,
-      "Seed": 32263,
+      "Seed": 78981,
       "Activation": {
         "$date": {
-          "$numberLong": "1789319285726"
+          "$numberLong": "1790185084822"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789325568295"
+          "$numberLong": "1790191435975"
         }
       },
-      "Node": "SolNode1",
-      "MissionType": "MT_CAPTURE",
-      "Modifier": "VoidT3"
-    },
-    {
-      "_id": {
-        "$oid": "6aa6d9dc25e2f566456af2d9"
-      },
-      "Region": 19,
-      "Seed": 13713,
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789319644722"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789324587521"
-        }
-      },
-      "Node": "SolNode747",
+      "Node": "SolNode84",
       "MissionType": "MT_INTEL",
-      "Modifier": "VoidT5"
+      "Modifier": "VoidT3",
+      "Hard": true
     },
     {
       "_id": {
-        "$oid": "6aa6d9dc25e2f566456af2da"
+        "$oid": "6ab40e7c8c68b6213cdc5b66"
       },
-      "Region": 19,
-      "Seed": 38417,
+      "Region": 13,
+      "Seed": 63973,
       "Activation": {
         "$date": {
-          "$numberLong": "1789319644722"
+          "$numberLong": "1790185084822"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789325825604"
+          "$numberLong": "1790189085696"
+        }
+      },
+      "Node": "SolNode209",
+      "MissionType": "MT_MOBILE_DEFENSE",
+      "Modifier": "VoidT3",
+      "Hard": true
+    },
+    {
+      "_id": {
+        "$oid": "6ab40e7c8c68b6213cdc5b67"
+      },
+      "Region": 7,
+      "Seed": 18923,
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790185084822"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790188962014"
+        }
+      },
+      "Node": "SolNode64",
+      "MissionType": "MT_TERRITORY",
+      "Modifier": "VoidT3",
+      "Hard": true
+    },
+    {
+      "_id": {
+        "$oid": "6ab40f6c0fd3925863e61186"
+      },
+      "Region": 15,
+      "Seed": 83538,
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790185324366"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790191451160"
+        }
+      },
+      "Node": "SolNode405",
+      "MissionType": "MT_SURVIVAL",
+      "Modifier": "VoidT4",
+      "Hard": true
+    },
+    {
+      "_id": {
+        "$oid": "6ab40f6c0fd3925863e61187"
+      },
+      "Region": 12,
+      "Seed": 56905,
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790185324366"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790190929693"
+        }
+      },
+      "Node": "SolNode185",
+      "MissionType": "MT_TERRITORY",
+      "Modifier": "VoidT4",
+      "Hard": true
+    },
+    {
+      "_id": {
+        "$oid": "6ab41098a4d065a18feac6c1"
+      },
+      "Region": 19,
+      "Seed": 90805,
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790185624442"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790191778169"
         }
       },
       "Node": "SolNode744",
@@ -1972,64 +2081,127 @@
     },
     {
       "_id": {
-        "$oid": "6aa6d9dc25e2f566456af2db"
+        "$oid": "6ab41098a4d065a18feac6c2"
       },
-      "Region": 9,
-      "Seed": 26273,
+      "Region": 19,
+      "Seed": 45550,
       "Activation": {
         "$date": {
-          "$numberLong": "1789319644722"
+          "$numberLong": "1790185624442"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789324493863"
+          "$numberLong": "1790189482753"
         }
       },
-      "Node": "SolNode48",
+      "Node": "SolNode745",
+      "MissionType": "MT_ARTIFACT",
+      "Modifier": "VoidT5"
+    },
+    {
+      "_id": {
+        "$oid": "6ab410d51cfdc41d4fd7b986"
+      },
+      "Region": 8,
+      "Seed": 12647,
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790185685151"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790191032717"
+        }
+      },
+      "Node": "SolNode118",
+      "MissionType": "MT_ARTIFACT",
+      "Modifier": "VoidT3"
+    },
+    {
+      "_id": {
+        "$oid": "6ab411c4be7ba987b3df723b"
+      },
+      "Region": 19,
+      "Seed": 85757,
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790185924737"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790190738932"
+        }
+      },
+      "Node": "SolNode748",
       "MissionType": "MT_RESCUE",
-      "Modifier": "VoidT4",
+      "Modifier": "VoidT5",
       "Hard": true
     },
     {
       "_id": {
-        "$oid": "6aa6de50cc929aaa87d95b70"
+        "$oid": "6ab411c4be7ba987b3df723c"
       },
-      "Region": 22,
-      "Seed": 96103,
+      "Region": 19,
+      "Seed": 30095,
       "Activation": {
         "$date": {
-          "$numberLong": "1789320784765"
+          "$numberLong": "1790185924737"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789324980085"
+          "$numberLong": "1790192452756"
         }
       },
-      "Node": "SolNode230",
-      "MissionType": "MT_CORRUPTION",
-      "Modifier": "VoidT6"
+      "Node": "SolNode747",
+      "MissionType": "MT_INTEL",
+      "Modifier": "VoidT5",
+      "Hard": true
     },
     {
       "_id": {
-        "$oid": "6aa6de50cc929aaa87d95b71"
+        "$oid": "6ab411c4be7ba987b3df723d"
       },
-      "Region": 17,
-      "Seed": 36101,
+      "Region": 19,
+      "Seed": 65867,
       "Activation": {
         "$date": {
-          "$numberLong": "1789320784765"
+          "$numberLong": "1790185924737"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789324616058"
+          "$numberLong": "1790191182389"
         }
       },
-      "Node": "SolNode717",
-      "MissionType": "MT_SURVIVAL",
-      "Modifier": "VoidT6"
+      "Node": "SolNode746",
+      "MissionType": "MT_EXTERMINATION",
+      "Modifier": "VoidT5",
+      "Hard": true
+    },
+    {
+      "_id": {
+        "$oid": "6ab4132cf71ec597882117e0"
+      },
+      "Region": 2,
+      "Seed": 19369,
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790186284371"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790191113320"
+        }
+      },
+      "Node": "SolNode101",
+      "MissionType": "MT_EXCAVATE",
+      "Modifier": "VoidT1",
+      "Hard": true
     }
   ],
   "GlobalUpgrades": [],
@@ -2469,153 +2641,235 @@
   "Invasions": [
     {
       "_id": {
-        "$oid": "6aa32f6dfc63dd4378eda2dd"
+        "$oid": "6aac9b252981e5eb12f2d7fc"
+      },
+      "Faction": "FC_GRINEER",
+      "DefenderFaction": "FC_CORPUS",
+      "Node": "SolNode214",
+      "Count": 28992,
+      "Goal": 45000,
+      "LocTag": "/Lotus/Language/Menu/GrineerInvasionGeneric",
+      "Completed": false,
+      "ChainID": {
+        "$oid": "6aa7e099cef1d618f82bc43b"
+      },
+      "AttackerReward": {
+        "countedItems": [
+          {
+            "ItemType": "/Lotus/Types/Items/Research/ChemComponent",
+            "ItemCount": 3
+          }
+        ]
+      },
+      "AttackerMissionInfo": {
+        "seed": 264999,
+        "faction": "FC_CORPUS"
+      },
+      "DefenderReward": {
+        "countedItems": [
+          {
+            "ItemType": "/Lotus/Types/Items/Research/EnergyComponent",
+            "ItemCount": 3
+          }
+        ]
+      },
+      "DefenderMissionInfo": {
+        "seed": 968347,
+        "faction": "FC_GRINEER"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1789697336255"
+        }
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6ab0eb0d0d9396888091e922"
+      },
+      "Faction": "FC_GRINEER",
+      "DefenderFaction": "FC_CORPUS",
+      "Node": "SolNode209",
+      "Count": 7805,
+      "Goal": 30000,
+      "LocTag": "/Lotus/Language/Menu/GrineerInvasionGeneric",
+      "Completed": false,
+      "ChainID": {
+        "$oid": "6aa7e099cef1d618f82bc43b"
+      },
+      "AttackerReward": {
+        "countedItems": [
+          {
+            "ItemType": "/Lotus/Types/Items/Research/ChemComponent",
+            "ItemCount": 3
+          }
+        ]
+      },
+      "AttackerMissionInfo": {
+        "seed": 401997,
+        "faction": "FC_CORPUS"
+      },
+      "DefenderReward": {
+        "countedItems": [
+          {
+            "ItemType": "/Lotus/Types/Items/Research/EnergyComponent",
+            "ItemCount": 3
+          }
+        ]
+      },
+      "DefenderMissionInfo": {
+        "seed": 190993,
+        "faction": "FC_GRINEER"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1789980091793"
+        }
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6ab158092dc77e64e7bf6407"
+      },
+      "Faction": "FC_CORPUS",
+      "DefenderFaction": "FC_GRINEER",
+      "Node": "SolNode146",
+      "Count": 5852,
+      "Goal": 41000,
+      "LocTag": "/Lotus/Language/Menu/CorpusInvasionGeneric",
+      "Completed": false,
+      "ChainID": {
+        "$oid": "6aa974e594befa96443e5106"
+      },
+      "AttackerReward": {
+        "countedItems": [
+          {
+            "ItemType": "/Lotus/Types/Items/Research/EnergyComponent",
+            "ItemCount": 3
+          }
+        ]
+      },
+      "AttackerMissionInfo": {
+        "seed": 108106,
+        "faction": "FC_GRINEER"
+      },
+      "DefenderReward": {
+        "countedItems": [
+          {
+            "ItemType": "/Lotus/Types/Items/Research/ChemComponent",
+            "ItemCount": 3
+          }
+        ]
+      },
+      "DefenderMissionInfo": {
+        "seed": 706515,
+        "faction": "FC_CORPUS"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790007874306"
+        }
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6ab158092dc77e64e7bf6408"
       },
       "Faction": "FC_CORPUS",
       "DefenderFaction": "FC_GRINEER",
       "Node": "SolNode140",
-      "Count": -23275,
-      "Goal": 47000,
+      "Count": 5447,
+      "Goal": 49000,
       "LocTag": "/Lotus/Language/Menu/CorpusInvasionGeneric",
       "Completed": false,
       "ChainID": {
-        "$oid": "6a9db3851aed32bc65e31211"
+        "$oid": "6aa974e594befa96443e5106"
       },
       "AttackerReward": {
         "countedItems": [
           {
-            "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/DeraVandalBarrel",
-            "ItemCount": 1
+            "ItemType": "/Lotus/Types/Items/Research/EnergyComponent",
+            "ItemCount": 3
           }
         ]
       },
       "AttackerMissionInfo": {
-        "seed": 590517,
+        "seed": 258551,
         "faction": "FC_GRINEER"
       },
       "DefenderReward": {
         "countedItems": [
           {
-            "ItemType": "/Lotus/Types/Recipes/Weapons/KarakWraithBlueprint",
-            "ItemCount": 1
+            "ItemType": "/Lotus/Types/Items/Research/ChemComponent",
+            "ItemCount": 3
           }
         ]
       },
       "DefenderMissionInfo": {
-        "seed": 617682,
+        "seed": 3052,
         "faction": "FC_CORPUS"
       },
       "Activation": {
         "$date": {
-          "$numberLong": "1789079764747"
+          "$numberLong": "1790008252257"
         }
       }
     },
     {
       "_id": {
-        "$oid": "6aa32f6dfc63dd4378eda2de"
-      },
-      "Faction": "FC_CORPUS",
-      "DefenderFaction": "FC_GRINEER",
-      "Node": "SolNode141",
-      "Count": -20432,
-      "Goal": 36000,
-      "LocTag": "/Lotus/Language/Menu/CorpusInvasionGeneric",
-      "Completed": false,
-      "ChainID": {
-        "$oid": "6a9db3851aed32bc65e31211"
-      },
-      "AttackerReward": {
-        "countedItems": [
-          {
-            "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/SnipetronVandalStock",
-            "ItemCount": 1
-          }
-        ]
-      },
-      "AttackerMissionInfo": {
-        "seed": 697179,
-        "faction": "FC_GRINEER"
-      },
-      "DefenderReward": {
-        "countedItems": [
-          {
-            "ItemType": "/Lotus/Types/Recipes/Weapons/TwinVipersWraithBlueprint",
-            "ItemCount": 1
-          }
-        ]
-      },
-      "DefenderMissionInfo": {
-        "seed": 676504,
-        "faction": "FC_CORPUS"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789080270432"
-        }
-      }
-    },
-    {
-      "_id": {
-        "$oid": "6aa022f566ee8ab1209c10c6"
-      },
-      "Faction": "FC_GRINEER",
-      "DefenderFaction": "FC_CORPUS",
-      "Node": "SettlementNode14",
-      "Count": -39714,
-      "Goal": 50000,
-      "LocTag": "/Lotus/Language/Menu/GrineerInvasionGeneric",
-      "Completed": false,
-      "ChainID": {
-        "$oid": "6aa022f566ee8ab1209c10c6"
-      },
-      "AttackerReward": {
-        "countedItems": [
-          {
-            "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/LatronWraithReceiver",
-            "ItemCount": 1
-          }
-        ]
-      },
-      "AttackerMissionInfo": {
-        "seed": 631301,
-        "faction": "FC_CORPUS"
-      },
-      "DefenderReward": {
-        "countedItems": [
-          {
-            "ItemType": "/Lotus/Types/Recipes/Weapons/SnipetronVandalBlueprint",
-            "ItemCount": 1
-          }
-        ]
-      },
-      "DefenderMissionInfo": {
-        "seed": 946017,
-        "faction": "FC_GRINEER"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1788935783875"
-        }
-      }
-    },
-    {
-      "_id": {
-        "$oid": "6aa4b5a91c7bdb60f90364eb"
+        "$oid": "6ab1ff9df194253b648592e8"
       },
       "Faction": "FC_INFESTATION",
       "DefenderFaction": "FC_CORPUS",
-      "Node": "SolNode127",
-      "Count": -28025,
+      "Node": "SolNode53",
+      "Count": -25501,
       "Goal": 30000,
       "LocTag": "/Lotus/Language/Menu/InfestedInvasionBoss",
       "Completed": false,
       "ChainID": {
-        "$oid": "6aa478b80cec05fa342967f2"
+        "$oid": "6ab1d3151c8970ae2369b239"
       },
       "AttackerReward": [],
       "AttackerMissionInfo": {
-        "seed": 210592,
+        "seed": 183860,
+        "faction": "FC_CORPUS"
+      },
+      "DefenderReward": {
+        "countedItems": [
+          {
+            "ItemType": "/Lotus/Types/Items/Research/EnergyComponent",
+            "ItemCount": 3
+          }
+        ]
+      },
+      "DefenderMissionInfo": {
+        "seed": 298731,
+        "faction": "FC_INFESTATION",
+        "missionReward": []
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790050203835"
+        }
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6ab28e95dcae1302d7efe3f9"
+      },
+      "Faction": "FC_INFESTATION",
+      "DefenderFaction": "FC_CORPUS",
+      "Node": "SettlementNode20",
+      "Count": -18272,
+      "Goal": 30000,
+      "LocTag": "/Lotus/Language/Menu/InfestedInvasionBoss",
+      "Completed": false,
+      "ChainID": {
+        "$oid": "6ab25e89bcf7bfde69c9b47a"
+      },
+      "AttackerReward": [],
+      "AttackerMissionInfo": {
+        "seed": 740419,
         "faction": "FC_CORPUS"
       },
       "DefenderReward": {
@@ -2627,310 +2881,13 @@
         ]
       },
       "DefenderMissionInfo": {
-        "seed": 931430,
+        "seed": 850660,
         "faction": "FC_INFESTATION",
         "missionReward": []
       },
       "Activation": {
         "$date": {
-          "$numberLong": "1789179303641"
-        }
-      }
-    },
-    {
-      "_id": {
-        "$oid": "6aa5f6c117b61c3967b99a22"
-      },
-      "Faction": "FC_INFESTATION",
-      "DefenderFaction": "FC_GRINEER",
-      "Node": "SolNode11",
-      "Count": -48452,
-      "Goal": 48000,
-      "LocTag": "/Lotus/Language/Menu/InfestedInvasionGeneric",
-      "Completed": true,
-      "ChainID": {
-        "$oid": "6aa58c1df22e5828029a24b5"
-      },
-      "AttackerReward": [],
-      "AttackerMissionInfo": {
-        "seed": 123096,
-        "faction": "FC_GRINEER"
-      },
-      "DefenderReward": {
-        "countedItems": [
-          {
-            "ItemType": "/Lotus/Types/Items/Research/ChemComponent",
-            "ItemCount": 3
-          }
-        ]
-      },
-      "DefenderMissionInfo": {
-        "seed": 133800,
-        "faction": "FC_INFESTATION"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789261503924"
-        }
-      }
-    },
-    {
-      "_id": {
-        "$oid": "6aa610892f4345288ab0d5c0"
-      },
-      "Faction": "FC_INFESTATION",
-      "DefenderFaction": "FC_GRINEER",
-      "Node": "SolNode113",
-      "Count": -37543,
-      "Goal": 37000,
-      "LocTag": "/Lotus/Language/Menu/InfestedInvasionGeneric",
-      "Completed": true,
-      "ChainID": {
-        "$oid": "6aa58c1df22e5828029a24b5"
-      },
-      "AttackerReward": [],
-      "AttackerMissionInfo": {
-        "seed": 578052,
-        "faction": "FC_GRINEER"
-      },
-      "DefenderReward": {
-        "countedItems": [
-          {
-            "ItemType": "/Lotus/Types/Items/Research/ChemComponent",
-            "ItemCount": 3
-          }
-        ]
-      },
-      "DefenderMissionInfo": {
-        "seed": 674146,
-        "faction": "FC_INFESTATION"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789268103545"
-        }
-      }
-    },
-    {
-      "_id": {
-        "$oid": "6aa66615c71391b724b173bb"
-      },
-      "Faction": "FC_INFESTATION",
-      "DefenderFaction": "FC_CORPUS",
-      "Node": "SolNode121",
-      "Count": -50677,
-      "Goal": 50000,
-      "LocTag": "/Lotus/Language/Menu/InfestedInvasionGeneric",
-      "Completed": true,
-      "ChainID": {
-        "$oid": "6aa66615c71391b724b173bb"
-      },
-      "AttackerReward": [],
-      "AttackerMissionInfo": {
-        "seed": 768887,
-        "faction": "FC_CORPUS"
-      },
-      "DefenderReward": {
-        "countedItems": [
-          {
-            "ItemType": "/Lotus/Types/Items/Research/EnergyComponent",
-            "ItemCount": 3
-          }
-        ]
-      },
-      "DefenderMissionInfo": {
-        "seed": 630928,
-        "faction": "FC_INFESTATION"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789293494075"
-        }
-      }
-    },
-    {
-      "_id": {
-        "$oid": "6aa69ad1fd6afa7919ae4807"
-      },
-      "Faction": "FC_INFESTATION",
-      "DefenderFaction": "FC_CORPUS",
-      "Node": "SolNode74",
-      "Count": -44465,
-      "Goal": 49000,
-      "LocTag": "/Lotus/Language/Menu/InfestedInvasionGeneric",
-      "Completed": false,
-      "ChainID": {
-        "$oid": "6aa66615c71391b724b173bb"
-      },
-      "AttackerReward": [],
-      "AttackerMissionInfo": {
-        "seed": 926641,
-        "faction": "FC_CORPUS"
-      },
-      "DefenderReward": {
-        "countedItems": [
-          {
-            "ItemType": "/Lotus/Types/Items/Research/EnergyComponent",
-            "ItemCount": 3
-          }
-        ]
-      },
-      "DefenderMissionInfo": {
-        "seed": 906738,
-        "faction": "FC_INFESTATION"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789303503343"
-        }
-      }
-    },
-    {
-      "_id": {
-        "$oid": "6aa69ad1fd6afa7919ae4808"
-      },
-      "Faction": "FC_INFESTATION",
-      "DefenderFaction": "FC_CORPUS",
-      "Node": "SolNode10",
-      "Count": -27807,
-      "Goal": 43000,
-      "LocTag": "/Lotus/Language/Menu/InfestedInvasionGeneric",
-      "Completed": false,
-      "ChainID": {
-        "$oid": "6aa66615c71391b724b173bb"
-      },
-      "AttackerReward": [],
-      "AttackerMissionInfo": {
-        "seed": 223118,
-        "faction": "FC_CORPUS"
-      },
-      "DefenderReward": {
-        "countedItems": [
-          {
-            "ItemType": "/Lotus/Types/Items/Research/EnergyComponent",
-            "ItemCount": 3
-          }
-        ]
-      },
-      "DefenderMissionInfo": {
-        "seed": 433153,
-        "faction": "FC_INFESTATION"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789303503343"
-        }
-      }
-    },
-    {
-      "_id": {
-        "$oid": "6aa6aa0d9f5f02d6119257a0"
-      },
-      "Faction": "FC_INFESTATION",
-      "DefenderFaction": "FC_CORPUS",
-      "Node": "SolNode126",
-      "Count": -13643,
-      "Goal": 37000,
-      "LocTag": "/Lotus/Language/Menu/InfestedInvasionGeneric",
-      "Completed": false,
-      "ChainID": {
-        "$oid": "6aa66615c71391b724b173bb"
-      },
-      "AttackerReward": [],
-      "AttackerMissionInfo": {
-        "seed": 240702,
-        "faction": "FC_CORPUS"
-      },
-      "DefenderReward": {
-        "countedItems": [
-          {
-            "ItemType": "/Lotus/Types/Items/Research/EnergyComponent",
-            "ItemCount": 3
-          }
-        ]
-      },
-      "DefenderMissionInfo": {
-        "seed": 982115,
-        "faction": "FC_INFESTATION"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789307403876"
-        }
-      }
-    },
-    {
-      "_id": {
-        "$oid": "6aa6b949dd90a7d9d15ba77c"
-      },
-      "Faction": "FC_INFESTATION",
-      "DefenderFaction": "FC_CORPUS",
-      "Node": "SolNode53",
-      "Count": -2037,
-      "Goal": 30000,
-      "LocTag": "/Lotus/Language/Menu/InfestedInvasionBoss",
-      "Completed": false,
-      "ChainID": {
-        "$oid": "6aa66615c71391b724b173bb"
-      },
-      "AttackerReward": [],
-      "AttackerMissionInfo": {
-        "seed": 609490,
-        "faction": "FC_CORPUS"
-      },
-      "DefenderReward": {
-        "countedItems": [
-          {
-            "ItemType": "/Lotus/Types/Items/Research/BioComponent",
-            "ItemCount": 1
-          }
-        ]
-      },
-      "DefenderMissionInfo": {
-        "seed": 84700,
-        "faction": "FC_INFESTATION",
-        "missionReward": []
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789311303448"
-        }
-      }
-    },
-    {
-      "_id": {
-        "$oid": "6aa6b949dd90a7d9d15ba77d"
-      },
-      "Faction": "FC_INFESTATION",
-      "DefenderFaction": "FC_CORPUS",
-      "Node": "SolNode97",
-      "Count": -168,
-      "Goal": 38000,
-      "LocTag": "/Lotus/Language/Menu/InfestedInvasionGeneric",
-      "Completed": false,
-      "ChainID": {
-        "$oid": "6aa66615c71391b724b173bb"
-      },
-      "AttackerReward": [],
-      "AttackerMissionInfo": {
-        "seed": 415067,
-        "faction": "FC_CORPUS"
-      },
-      "DefenderReward": {
-        "countedItems": [
-          {
-            "ItemType": "/Lotus/Types/Items/Research/EnergyComponent",
-            "ItemCount": 3
-          }
-        ]
-      },
-      "DefenderMissionInfo": {
-        "seed": 756275,
-        "faction": "FC_INFESTATION"
-      },
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789311303448"
+          "$numberLong": "1790086803627"
         }
       }
     }
@@ -2963,7 +2920,7 @@
         "$oid": "5bdb0fea6bf457d489afb42f"
       },
       "Node": "SolNode802",
-      "Seed": 11119733
+      "Seed": 11138587
     },
     {
       "_id": {
@@ -3026,6 +2983,26 @@
       }
     },
     {
+      "_id": {
+        "$oid": "5c7cb0d00000000000000000"
+      },
+      "Activation": {
+        "$date": {
+          "$numberLong": "1789444800000"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790654400000"
+        }
+      },
+      "Node": "SolNode129",
+      "Faction": "FC_CORPUS",
+      "CustomNpcEncounters": [
+        "/Lotus/Types/Gameplay/Venus/Encounters/Heists/ExploiterHeistFissure"
+      ]
+    },
+    {
       "Node": "SolNode228",
       "ExtraEnemySpec": "/Lotus/Types/Game/EnemySpecs/InfestedSquadA",
       "CustomNpcEncounters": [
@@ -3055,16 +3032,16 @@
       },
       "Activation": {
         "$date": {
-          "$numberLong": "1789725600000"
+          "$numberLong": "1790935200000"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789898400000"
+          "$numberLong": "1791108000000"
         }
       },
       "Character": "Baro'Ki Teel",
-      "Node": "MercuryHUB"
+      "Node": "EarthHUB"
     }
   ],
   "PrimeVaultTraders": [
@@ -3602,204 +3579,136 @@
   "VoidStorms": [
     {
       "_id": {
-        "$oid": "6aa6bf2553892a4ebd7c3907"
+        "$oid": "6ab3f786a8e765e406678731"
+      },
+      "Node": "CrewBattleNode512",
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790181611573"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790187011573"
+        }
+      },
+      "ActiveMissionTier": "VoidT1"
+    },
+    {
+      "_id": {
+        "$oid": "6ab3f786a8e765e406678732"
+      },
+      "Node": "CrewBattleNode539",
+      "Activation": {
+        "$date": {
+          "$numberLong": "1790181609389"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1790187009389"
+        }
+      },
+      "ActiveMissionTier": "VoidT4"
+    },
+    {
+      "_id": {
+        "$oid": "6ab3fc35ebd078667b92da5c"
       },
       "Node": "CrewBattleNode519",
       "Activation": {
         "$date": {
-          "$numberLong": "1789316402044"
+          "$numberLong": "1790184002044"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789321802044"
+          "$numberLong": "1790189402044"
         }
       },
       "ActiveMissionTier": "VoidT1"
     },
     {
       "_id": {
-        "$oid": "6aa6bf2553892a4ebd7c3908"
+        "$oid": "6ab3fc35ebd078667b92da5d"
       },
-      "Node": "CrewBattleNode535",
+      "Node": "CrewBattleNode533",
       "Activation": {
         "$date": {
-          "$numberLong": "1789316402081"
+          "$numberLong": "1790184002081"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789321802081"
+          "$numberLong": "1790189402081"
         }
       },
       "ActiveMissionTier": "VoidT2"
     },
     {
       "_id": {
-        "$oid": "6aa6bf2553892a4ebd7c3909"
+        "$oid": "6ab3fc35ebd078667b92da5e"
       },
-      "Node": "CrewBattleNode524",
+      "Node": "CrewBattleNode516",
       "Activation": {
         "$date": {
-          "$numberLong": "1789316402095"
+          "$numberLong": "1790184002095"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789321802095"
+          "$numberLong": "1790189402095"
         }
       },
       "ActiveMissionTier": "VoidT3"
     },
     {
       "_id": {
-        "$oid": "6aa6bf2553892a4ebd7c390a"
-      },
-      "Node": "CrewBattleNode531",
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789316402127"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789321802127"
-        }
-      },
-      "ActiveMissionTier": "VoidT4"
-    },
-    {
-      "_id": {
-        "$oid": "6aa6c885e68932dc9ef6b58b"
-      },
-      "Node": "CrewBattleNode515",
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789317611573"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789323011573"
-        }
-      },
-      "ActiveMissionTier": "VoidT1"
-    },
-    {
-      "_id": {
-        "$oid": "6aa6c885e68932dc9ef6b58c"
-      },
-      "Node": "CrewBattleNode553",
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789317609389"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789323009389"
-        }
-      },
-      "ActiveMissionTier": "VoidT4"
-    },
-    {
-      "_id": {
-        "$oid": "6aa6cd3582f0b72992be929e"
-      },
-      "Node": "CrewBattleNode518",
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789320002044"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789325402044"
-        }
-      },
-      "ActiveMissionTier": "VoidT1"
-    },
-    {
-      "_id": {
-        "$oid": "6aa6cd3582f0b72992be929f"
-      },
-      "Node": "CrewBattleNode530",
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789320002081"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789325402081"
-        }
-      },
-      "ActiveMissionTier": "VoidT2"
-    },
-    {
-      "_id": {
-        "$oid": "6aa6cd3582f0b72992be92a0"
-      },
-      "Node": "CrewBattleNode525",
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789320002095"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789325402095"
-        }
-      },
-      "ActiveMissionTier": "VoidT3"
-    },
-    {
-      "_id": {
-        "$oid": "6aa6cd3582f0b72992be92a1"
+        "$oid": "6ab3fc35ebd078667b92da5f"
       },
       "Node": "CrewBattleNode529",
       "Activation": {
         "$date": {
-          "$numberLong": "1789320002127"
+          "$numberLong": "1790184002127"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789325402127"
+          "$numberLong": "1790189402127"
         }
       },
       "ActiveMissionTier": "VoidT4"
     },
     {
       "_id": {
-        "$oid": "6aa6d69674ab2169628c6fab"
+        "$oid": "6ab40596daaa80a472254065"
       },
-      "Node": "CrewBattleNode503",
+      "Node": "CrewBattleNode515",
       "Activation": {
         "$date": {
-          "$numberLong": "1789321211573"
+          "$numberLong": "1790185211573"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789326611573"
+          "$numberLong": "1790190611573"
         }
       },
       "ActiveMissionTier": "VoidT1"
     },
     {
       "_id": {
-        "$oid": "6aa6d69674ab2169628c6fac"
+        "$oid": "6ab40596daaa80a472254066"
       },
-      "Node": "CrewBattleNode550",
+      "Node": "CrewBattleNode543",
       "Activation": {
         "$date": {
-          "$numberLong": "1789321209389"
+          "$numberLong": "1790185209389"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789326609389"
+          "$numberLong": "1790190609389"
         }
       },
       "ActiveMissionTier": "VoidT4"
@@ -3808,31 +3717,23 @@
   "PrimeAccessAvailability": {
     "State": "PRIME2"
   },
-  "PrimeVaultAvailabilities": [
-    false,
-    false,
-    false,
-    false,
-    false
-  ],
-  "PrimeTokenAvailability": true,
   "DailyDeals": [
     {
-      "StoreItem": "/Lotus/StoreItems/Weapons/Tenno/Melee/Swords/TnTwoHandedKatana/TnTwoHandedKatana",
+      "StoreItem": "/Lotus/Types/StoreItems/Packages/KhoraBundle",
       "Activation": {
         "$date": {
-          "$numberLong": "1789239600000"
+          "$numberLong": "1790175600000"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789333200000"
+          "$numberLong": "1790269200000"
         }
       },
-      "Discount": 40,
-      "OriginalPrice": 90,
-      "SalePrice": 54,
-      "AmountTotal": 100,
+      "Discount": 20,
+      "OriginalPrice": 235,
+      "SalePrice": 188,
+      "AmountTotal": 50,
       "AmountSold": 0
     }
   ],
@@ -3842,17 +3743,17 @@
   "PVPChallengeInstances": [
     {
       "_id": {
-        "$oid": "6aa06946c664fc81790044e1"
+        "$oid": "6ab2df72f44715f0d9d9bcfd"
       },
       "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeGameModeWins",
       "startDate": {
         "$date": {
-          "$numberLong": "1788897606956"
+          "$numberLong": "1790107506041"
         }
       },
       "endDate": {
         "$date": {
-          "$numberLong": "1789502406956"
+          "$numberLong": "1790712306041"
         }
       },
       "params": [
@@ -3868,17 +3769,17 @@
     },
     {
       "_id": {
-        "$oid": "6aa06946c664fc81790044e2"
+        "$oid": "6ab2df72f44715f0d9d9bcfe"
       },
       "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeGameModeComplete",
       "startDate": {
         "$date": {
-          "$numberLong": "1788897606956"
+          "$numberLong": "1790107506041"
         }
       },
       "endDate": {
         "$date": {
-          "$numberLong": "1789502406956"
+          "$numberLong": "1790712306041"
         }
       },
       "params": [
@@ -3894,17 +3795,17 @@
     },
     {
       "_id": {
-        "$oid": "6aa06946c664fc81790044e3"
+        "$oid": "6ab2df72f44715f0d9d9bcff"
       },
       "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeOtherChallengeCompleteANY",
       "startDate": {
         "$date": {
-          "$numberLong": "1788897606956"
+          "$numberLong": "1790107506041"
         }
       },
       "endDate": {
         "$date": {
-          "$numberLong": "1789502406956"
+          "$numberLong": "1790712306041"
         }
       },
       "params": [
@@ -3920,17 +3821,17 @@
     },
     {
       "_id": {
-        "$oid": "6aa06946c664fc81790044e4"
+        "$oid": "6ab2df72f44715f0d9d9bd00"
       },
       "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeWeeklyStandardSet",
       "startDate": {
         "$date": {
-          "$numberLong": "1788897606956"
+          "$numberLong": "1790107506041"
         }
       },
       "endDate": {
         "$date": {
-          "$numberLong": "1789502406956"
+          "$numberLong": "1790712306041"
         }
       },
       "params": [
@@ -3943,30 +3844,56 @@
       "PVPMode": "PVPMODE_NONE",
       "subChallenges": [
         {
-          "$oid": "6aa06946c664fc81790044e1"
+          "$oid": "6ab2df72f44715f0d9d9bcfd"
         },
         {
-          "$oid": "6aa06946c664fc81790044e2"
+          "$oid": "6ab2df72f44715f0d9d9bcfe"
         },
         {
-          "$oid": "6aa06946c664fc81790044e3"
+          "$oid": "6ab2df72f44715f0d9d9bcff"
         }
       ],
       "Category": "PVPChallengeTypeCategory_WEEKLY_ROOT"
     },
     {
       "_id": {
-        "$oid": "6aa6cd3582f0b72992be9296"
+        "$oid": "6ab4033d20f5fc9e2d2bf336"
       },
-      "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeFlagCaptureMEDIUM",
+      "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeFlagReturnEASY",
       "startDate": {
         "$date": {
-          "$numberLong": "1789316405614"
+          "$numberLong": "1790182205804"
         }
       },
       "endDate": {
         "$date": {
-          "$numberLong": "1789402805614"
+          "$numberLong": "1790268605804"
+        }
+      },
+      "params": [
+        {
+          "n": "ScriptParamValue",
+          "v": 1
+        }
+      ],
+      "isGenerated": true,
+      "PVPMode": "PVPMODE_CAPTURETHEFLAG",
+      "subChallenges": [],
+      "Category": "PVPChallengeTypeCategory_DAILY"
+    },
+    {
+      "_id": {
+        "$oid": "6ab4033d20f5fc9e2d2bf337"
+      },
+      "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeMatchCompleteMEDIUM",
+      "startDate": {
+        "$date": {
+          "$numberLong": "1790182205804"
+        }
+      },
+      "endDate": {
+        "$date": {
+          "$numberLong": "1790268605804"
         }
       },
       "params": [
@@ -3982,69 +3909,17 @@
     },
     {
       "_id": {
-        "$oid": "6aa6cd3582f0b72992be9297"
+        "$oid": "6ab4033d20f5fc9e2d2bf338"
       },
-      "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeMatchCompleteEASY",
+      "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeKillsStreakDominationHARD",
       "startDate": {
         "$date": {
-          "$numberLong": "1789316405614"
+          "$numberLong": "1790182205804"
         }
       },
       "endDate": {
         "$date": {
-          "$numberLong": "1789402805614"
-        }
-      },
-      "params": [
-        {
-          "n": "ScriptParamValue",
-          "v": 1
-        }
-      ],
-      "isGenerated": true,
-      "PVPMode": "PVPMODE_CAPTURETHEFLAG",
-      "subChallenges": [],
-      "Category": "PVPChallengeTypeCategory_DAILY"
-    },
-    {
-      "_id": {
-        "$oid": "6aa6cd3582f0b72992be9298"
-      },
-      "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeKillsWhileInAirEASY",
-      "startDate": {
-        "$date": {
-          "$numberLong": "1789316405614"
-        }
-      },
-      "endDate": {
-        "$date": {
-          "$numberLong": "1789402805614"
-        }
-      },
-      "params": [
-        {
-          "n": "ScriptParamValue",
-          "v": 1
-        }
-      ],
-      "isGenerated": true,
-      "PVPMode": "PVPMODE_TEAMDEATHMATCH",
-      "subChallenges": [],
-      "Category": "PVPChallengeTypeCategory_DAILY"
-    },
-    {
-      "_id": {
-        "$oid": "6aa6cd3582f0b72992be9299"
-      },
-      "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeKillsPowerHARD",
-      "startDate": {
-        "$date": {
-          "$numberLong": "1789316405614"
-        }
-      },
-      "endDate": {
-        "$date": {
-          "$numberLong": "1789402805614"
+          "$numberLong": "1790268605804"
         }
       },
       "params": [
@@ -4060,17 +3935,43 @@
     },
     {
       "_id": {
-        "$oid": "6aa6cd3582f0b72992be929a"
+        "$oid": "6ab4033d20f5fc9e2d2bf339"
+      },
+      "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeKillsHeadShotsMEDIUM",
+      "startDate": {
+        "$date": {
+          "$numberLong": "1790182205804"
+        }
+      },
+      "endDate": {
+        "$date": {
+          "$numberLong": "1790268605804"
+        }
+      },
+      "params": [
+        {
+          "n": "ScriptParamValue",
+          "v": 4
+        }
+      ],
+      "isGenerated": true,
+      "PVPMode": "PVPMODE_TEAMDEATHMATCH",
+      "subChallenges": [],
+      "Category": "PVPChallengeTypeCategory_DAILY"
+    },
+    {
+      "_id": {
+        "$oid": "6ab4033d20f5fc9e2d2bf33a"
       },
       "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeKillsComboEASY",
       "startDate": {
         "$date": {
-          "$numberLong": "1789316405614"
+          "$numberLong": "1790182205804"
         }
       },
       "endDate": {
         "$date": {
-          "$numberLong": "1789402805614"
+          "$numberLong": "1790268605804"
         }
       },
       "params": [
@@ -4086,23 +3987,23 @@
     },
     {
       "_id": {
-        "$oid": "6aa6cd3582f0b72992be929b"
+        "$oid": "6ab4033d20f5fc9e2d2bf33b"
       },
-      "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeKillsWhileInAirHARD",
+      "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeKillsStreakHARD",
       "startDate": {
         "$date": {
-          "$numberLong": "1789316405614"
+          "$numberLong": "1790182205804"
         }
       },
       "endDate": {
         "$date": {
-          "$numberLong": "1789402805614"
+          "$numberLong": "1790268605804"
         }
       },
       "params": [
         {
           "n": "ScriptParamValue",
-          "v": 3
+          "v": 2
         }
       ],
       "isGenerated": true,
@@ -4112,17 +4013,43 @@
     },
     {
       "_id": {
-        "$oid": "6aa6cd3582f0b72992be929c"
+        "$oid": "6ab4033d20f5fc9e2d2bf33c"
       },
-      "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeSpeedballChecksEASY",
+      "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeSpeedballCatchesMEDIUM",
       "startDate": {
         "$date": {
-          "$numberLong": "1789316405614"
+          "$numberLong": "1790182205804"
         }
       },
       "endDate": {
         "$date": {
-          "$numberLong": "1789402805614"
+          "$numberLong": "1790268605804"
+        }
+      },
+      "params": [
+        {
+          "n": "ScriptParamValue",
+          "v": 10
+        }
+      ],
+      "isGenerated": true,
+      "PVPMode": "PVPMODE_SPEEDBALL",
+      "subChallenges": [],
+      "Category": "PVPChallengeTypeCategory_DAILY"
+    },
+    {
+      "_id": {
+        "$oid": "6ab4033d20f5fc9e2d2bf33d"
+      },
+      "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeSpeedballPassesEASY",
+      "startDate": {
+        "$date": {
+          "$numberLong": "1790182205804"
+        }
+      },
+      "endDate": {
+        "$date": {
+          "$numberLong": "1790268605804"
         }
       },
       "params": [
@@ -4138,49 +4065,23 @@
     },
     {
       "_id": {
-        "$oid": "6aa6cd3582f0b72992be929d"
+        "$oid": "6ab4033d20f5fc9e2d2bf33d"
       },
-      "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeSpeedballCatchesHARD",
+      "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeSpeedballPassesEASY",
       "startDate": {
         "$date": {
-          "$numberLong": "1789316405614"
+          "$numberLong": "1790182205804"
         }
       },
       "endDate": {
         "$date": {
-          "$numberLong": "1789402805614"
+          "$numberLong": "1790268605804"
         }
       },
       "params": [
         {
           "n": "ScriptParamValue",
-          "v": 6
-        }
-      ],
-      "isGenerated": true,
-      "PVPMode": "PVPMODE_SPEEDBALL",
-      "subChallenges": [],
-      "Category": "PVPChallengeTypeCategory_DAILY"
-    },
-    {
-      "_id": {
-        "$oid": "6aa6cd3582f0b72992be929d"
-      },
-      "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeSpeedballCatchesHARD",
-      "startDate": {
-        "$date": {
-          "$numberLong": "1789316405614"
-        }
-      },
-      "endDate": {
-        "$date": {
-          "$numberLong": "1789402805614"
-        }
-      },
-      "params": [
-        {
-          "n": "ScriptParamValue",
-          "v": 6
+          "v": 3
         }
       ],
       "isGenerated": true,
@@ -4193,8 +4094,8 @@
   "PVPAlternativeModes": [],
   "PVPActiveTournaments": [],
   "ProjectPct": [
-    100.92595829939727,
-    10.223938745522808,
+    7.664963308577682,
+    18.331608191991496,
     0
   ],
   "ConstructionProjects": [
@@ -4225,31 +4126,31 @@
     {
       "Activation": {
         "$date": {
-          "$numberLong": "1788739200000"
+          "$numberLong": "1789948800000"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789344000000"
+          "$numberLong": "1790553600000"
         }
       },
       "CategoryChoices": [
         {
           "Category": "EXC_NORMAL",
           "Choices": [
-            "Gara",
-            "Khora",
-            "Revenant"
+            "Excalibur",
+            "Trinity",
+            "Ember"
           ]
         },
         {
           "Category": "EXC_HARD",
           "Choices": [
-            "Boar",
-            "Gammacor",
-            "Anku",
-            "Gorgon",
-            "Angstrum"
+            "Lex",
+            "Magistar",
+            "Boltor",
+            "Bronco",
+            "CeramicDagger"
           ]
         }
       ]
@@ -4363,168 +4264,168 @@
     "ActiveChallenges": [
       {
         "_id": {
-          "$oid": "001900050000000000000068"
+          "$oid": "001900070000000000000092"
         },
         "Daily": true,
         "Activation": {
           "$date": {
-            "$numberLong": "1789084800000"
+            "$numberLong": "1789948800000"
           }
         },
         "Expiry": {
           "$date": {
-            "$numberLong": "1789344000000"
+            "$numberLong": "1790208000000"
           }
         },
-        "Challenge": "/Lotus/Types/Challenges/Seasons/Daily/SeasonDailyKillEnemiesWithMagnetic"
+        "Challenge": "/Lotus/Types/Challenges/Seasons/Daily/SeasonDailyDeployAirSupport"
       },
       {
         "_id": {
-          "$oid": "001900050000000000000069"
+          "$oid": "001900070000000000000093"
         },
         "Daily": true,
         "Activation": {
           "$date": {
-            "$numberLong": "1789171200000"
+            "$numberLong": "1790035200000"
           }
         },
         "Expiry": {
           "$date": {
-            "$numberLong": "1789430400000"
+            "$numberLong": "1790294400000"
           }
         },
-        "Challenge": "/Lotus/Types/Challenges/Seasons/Daily/SeasonDailyKillEnemiesWithCorrosive"
+        "Challenge": "/Lotus/Types/Challenges/Seasons/Daily/SeasonDailyCompleteMissionMelee"
       },
       {
         "_id": {
-          "$oid": "001900050000000000000070"
+          "$oid": "001900070000000000000094"
         },
         "Daily": true,
         "Activation": {
           "$date": {
-            "$numberLong": "1789257600000"
+            "$numberLong": "1790121600000"
           }
         },
         "Expiry": {
           "$date": {
-            "$numberLong": "1789516800000"
+            "$numberLong": "1790380800000"
           }
         },
-        "Challenge": "/Lotus/Types/Challenges/Seasons/Daily/SeasonDailyKillEnemiesWithPrimary"
+        "Challenge": "/Lotus/Types/Challenges/Seasons/Daily/SeasonDailyCollectCredits"
       },
       {
         "_id": {
-          "$oid": "001900050000000000000057"
+          "$oid": "001900070000000000000085"
         },
         "Activation": {
           "$date": {
-            "$numberLong": "1788739200000"
+            "$numberLong": "1789948800000"
           }
         },
         "Expiry": {
           "$date": {
-            "$numberLong": "1789344000000"
+            "$numberLong": "1790553600000"
           }
         },
-        "Challenge": "/Lotus/Types/Challenges/Seasons/Weekly/SeasonWeeklyPermanentCompleteMissions5"
+        "Challenge": "/Lotus/Types/Challenges/Seasons/Weekly/SeasonWeeklyPermanentCompleteMissions7"
       },
       {
         "_id": {
-          "$oid": "001900050000000000000058"
+          "$oid": "001900070000000000000086"
         },
         "Activation": {
           "$date": {
-            "$numberLong": "1788739200000"
+            "$numberLong": "1789948800000"
           }
         },
         "Expiry": {
           "$date": {
-            "$numberLong": "1789344000000"
+            "$numberLong": "1790553600000"
           }
         },
-        "Challenge": "/Lotus/Types/Challenges/Seasons/Weekly/SeasonWeeklyPermanentKillEximus5"
+        "Challenge": "/Lotus/Types/Challenges/Seasons/Weekly/SeasonWeeklyPermanentKillEximus7"
       },
       {
         "_id": {
-          "$oid": "001900050000000000000059"
+          "$oid": "001900070000000000000087"
         },
         "Activation": {
           "$date": {
-            "$numberLong": "1788739200000"
+            "$numberLong": "1789948800000"
           }
         },
         "Expiry": {
           "$date": {
-            "$numberLong": "1789344000000"
+            "$numberLong": "1790553600000"
           }
         },
-        "Challenge": "/Lotus/Types/Challenges/Seasons/Weekly/SeasonWeeklyPermanentKillEnemies5"
+        "Challenge": "/Lotus/Types/Challenges/Seasons/Weekly/SeasonWeeklyPermanentKillEnemies7"
       },
       {
         "_id": {
-          "$oid": "001900050000000000000060"
+          "$oid": "001900070000000000000088"
         },
         "Activation": {
           "$date": {
-            "$numberLong": "1788739200000"
+            "$numberLong": "1789948800000"
           }
         },
         "Expiry": {
           "$date": {
-            "$numberLong": "1789344000000"
+            "$numberLong": "1790553600000"
           }
         },
-        "Challenge": "/Lotus/Types/Challenges/Seasons/Weekly/SeasonWeeklyNightAndDay",
+        "Challenge": "/Lotus/Types/Challenges/Seasons/Weekly/SeasonWeeklyMineRareVenusResources",
         "HasPrerequisites": true
       },
       {
         "_id": {
-          "$oid": "001900050000000000000061"
+          "$oid": "001900070000000000000089"
         },
         "Activation": {
           "$date": {
-            "$numberLong": "1788739200000"
+            "$numberLong": "1789948800000"
           }
         },
         "Expiry": {
           "$date": {
-            "$numberLong": "1789344000000"
+            "$numberLong": "1790553600000"
           }
         },
-        "Challenge": "/Lotus/Types/Challenges/Seasons/Weekly/SeasonWeeklyCompleteInvasionMissions"
+        "Challenge": "/Lotus/Types/Challenges/Seasons/Weekly/SeasonWeeklySniperOffense"
       },
       {
         "_id": {
-          "$oid": "001900050000000000000062"
+          "$oid": "001900070000000000000090"
         },
         "Activation": {
           "$date": {
-            "$numberLong": "1788739200000"
+            "$numberLong": "1789948800000"
           }
         },
         "Expiry": {
           "$date": {
-            "$numberLong": "1789344000000"
+            "$numberLong": "1790553600000"
           }
         },
-        "Challenge": "/Lotus/Types/Challenges/Seasons/WeeklyHard/SeasonWeeklyHardBattleHardened",
+        "Challenge": "/Lotus/Types/Challenges/Seasons/WeeklyHard/SeasonWeeklyHardLuaPuzzles",
         "HasPrerequisites": true
       },
       {
         "_id": {
-          "$oid": "001900050000000000000063"
+          "$oid": "001900070000000000000091"
         },
         "Activation": {
           "$date": {
-            "$numberLong": "1788739200000"
+            "$numberLong": "1789948800000"
           }
         },
         "Expiry": {
           "$date": {
-            "$numberLong": "1789344000000"
+            "$numberLong": "1790553600000"
           }
         },
-        "Challenge": "/Lotus/Types/Challenges/Seasons/WeeklyHard/SeasonWeeklyHardFallenAngel",
+        "Challenge": "/Lotus/Types/Challenges/Seasons/WeeklyHard/SeasonWeeklyHardKillEnemiesSteelPath",
         "HasPrerequisites": true
       }
     ]
@@ -4533,82 +4434,17 @@
     {
       "Activation": {
         "$date": {
-          "$numberLong": "1788998400000"
+          "$numberLong": "1789603200000"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789603200000"
+          "$numberLong": "1790208000000"
         }
       },
       "Days": [
         {
-          "day": 187,
-          "events": [
-            {
-              "type": "CET_CHALLENGE",
-              "challenge": "/Lotus/Types/Challenges/Calendar1999/CalendarKillTechrotEnemiesWithAbilitiesEasy"
-            }
-          ]
-        },
-        {
-          "day": 189,
-          "events": [
-            {
-              "type": "CET_REWARD",
-              "reward": "/Lotus/StoreItems/Upgrades/Mods/FusionBundles/CircuitSilverSteelPathFusionBundle"
-            },
-            {
-              "type": "CET_REWARD",
-              "reward": "/Lotus/StoreItems/Types/Items/MiscItems/WeaponPrimaryArcaneUnlocker"
-            }
-          ]
-        },
-        {
-          "day": 191,
-          "events": []
-        },
-        {
-          "day": 199,
-          "events": [
-            {
-              "type": "CET_CHALLENGE",
-              "challenge": "/Lotus/Types/Challenges/Calendar1999/CalendarKillScaldraEnemiesWithAbilitiesEasy"
-            }
-          ]
-        },
-        {
-          "day": 204,
-          "events": [
-            {
-              "type": "CET_REWARD",
-              "reward": "/Lotus/Types/StoreItems/Packages/Calendar/CalendarVosforPack"
-            },
-            {
-              "type": "CET_REWARD",
-              "reward": "/Lotus/StoreItems/Types/Gameplay/NarmerSorties/ArchonCrystalAmar"
-            }
-          ]
-        },
-        {
-          "day": 211,
-          "events": [
-            {
-              "type": "CET_UPGRADE",
-              "upgrade": "/Lotus/Upgrades/Calendar/GasChanceToPrimaryAndSecondary"
-            },
-            {
-              "type": "CET_UPGRADE",
-              "upgrade": "/Lotus/Upgrades/Calendar/MeleeCritChance"
-            },
-            {
-              "type": "CET_UPGRADE",
-              "upgrade": "/Lotus/Upgrades/Calendar/EnergyOrbToAbilityRange"
-            }
-          ]
-        },
-        {
-          "day": 216,
+          "day": 286,
           "events": [
             {
               "type": "CET_CHALLENGE",
@@ -4617,37 +4453,20 @@
           ]
         },
         {
-          "day": 223,
+          "day": 290,
           "events": [
             {
-              "type": "CET_UPGRADE",
-              "upgrade": "/Lotus/Upgrades/Calendar/RefundBulletOnStatusProc"
+              "type": "CET_REWARD",
+              "reward": "/Lotus/StoreItems/Upgrades/Mods/FusionBundles/CircuitSilverSteelPathFusionBundle"
             },
             {
-              "type": "CET_UPGRADE",
-              "upgrade": "/Lotus/Upgrades/Calendar/ExplodingHealthOrbs"
-            },
-            {
-              "type": "CET_UPGRADE",
-              "upgrade": "/Lotus/Upgrades/Calendar/SpeedBuffsWhenAirborne"
+              "type": "CET_REWARD",
+              "reward": "/Lotus/StoreItems/Types/Recipes/Components/WeaponUtilityUnlockerBlueprint"
             }
           ]
         },
         {
-          "day": 225,
-          "events": [
-            {
-              "type": "CET_REWARD",
-              "reward": "/Lotus/StoreItems/Types/Recipes/Components/FormaAuraBlueprint"
-            },
-            {
-              "type": "CET_REWARD",
-              "reward": "/Lotus/StoreItems/Types/Items/MiscItems/WeaponUtilityUnlocker"
-            }
-          ]
-        },
-        {
-          "day": 227,
+          "day": 291,
           "events": [
             {
               "type": "CET_CHALLENGE",
@@ -4656,20 +4475,136 @@
           ]
         },
         {
-          "day": 240,
+          "day": 293,
           "events": [
             {
-              "type": "CET_REWARD",
-              "reward": "/Lotus/StoreItems/Types/Recipes/Components/WeaponUtilityUnlockerBlueprint"
+              "type": "CET_UPGRADE",
+              "upgrade": "/Lotus/Upgrades/Calendar/MagazineCapacity"
             },
             {
-              "type": "CET_REWARD",
-              "reward": "/Lotus/StoreItems/Types/Items/MiscItems/UtilityUnlocker"
+              "type": "CET_UPGRADE",
+              "upgrade": "/Lotus/Upgrades/Calendar/ElectricStatusDamageAndChance"
+            },
+            {
+              "type": "CET_UPGRADE",
+              "upgrade": "/Lotus/Upgrades/Calendar/MeleeCritChance"
             }
           ]
         },
         {
-          "day": 248,
+          "day": 303,
+          "events": [
+            {
+              "type": "CET_REWARD",
+              "reward": "/Lotus/StoreItems/Types/Gameplay/NarmerSorties/ArchonCrystalViolet"
+            },
+            {
+              "type": "CET_REWARD",
+              "reward": "/Lotus/StoreItems/Types/Items/MiscItems/WeaponUtilityUnlocker"
+            }
+          ]
+        },
+        {
+          "day": 306,
+          "events": []
+        },
+        {
+          "day": 307,
+          "events": []
+        },
+        {
+          "day": 317,
+          "events": [
+            {
+              "type": "CET_CHALLENGE",
+              "challenge": "/Lotus/Types/Challenges/Calendar1999/CalendarKillTechrotEnemiesWithAbilitiesMedium"
+            }
+          ]
+        },
+        {
+          "day": 320,
+          "events": [
+            {
+              "type": "CET_REWARD",
+              "reward": "/Lotus/StoreItems/Types/BoosterPacks/CalendarArtifactPack"
+            },
+            {
+              "type": "CET_REWARD",
+              "reward": "/Lotus/StoreItems/Types/Items/MiscItems/WeaponPrimaryArcaneUnlocker"
+            }
+          ]
+        },
+        {
+          "day": 326,
+          "events": [
+            {
+              "type": "CET_CHALLENGE",
+              "challenge": "/Lotus/Types/Challenges/Calendar1999/CalendarDestroyPropsEasy"
+            }
+          ]
+        },
+        {
+          "day": 328,
+          "events": [
+            {
+              "type": "CET_UPGRADE",
+              "upgrade": "/Lotus/Upgrades/Calendar/CloneActiveCompanionForEnergySpent"
+            },
+            {
+              "type": "CET_UPGRADE",
+              "upgrade": "/Lotus/Upgrades/Calendar/EnergyWavesOnCombo"
+            },
+            {
+              "type": "CET_UPGRADE",
+              "upgrade": "/Lotus/Upgrades/Calendar/GenerateOmniOrbsOnWeakKill"
+            }
+          ]
+        },
+        {
+          "day": 334,
+          "events": [
+            {
+              "type": "CET_REWARD",
+              "reward": "/Lotus/Types/StoreItems/Boosters/ModDropChanceBooster3DayStoreItem"
+            },
+            {
+              "type": "CET_REWARD",
+              "reward": "/Lotus/StoreItems/Types/BoosterPacks/CalendarMajorArtifactPack"
+            }
+          ]
+        },
+        {
+          "day": 338,
+          "events": []
+        },
+        {
+          "day": 352,
+          "events": [
+            {
+              "type": "CET_CHALLENGE",
+              "challenge": "/Lotus/Types/Challenges/Calendar1999/CalendarKillTechrotEnemiesWithMeleeHard"
+            }
+          ]
+        },
+        {
+          "day": 355,
+          "events": []
+        },
+        {
+          "day": 356,
+          "events": [
+            {
+              "type": "CET_REWARD",
+              "reward": "/Lotus/Types/StoreItems/Boosters/ModDropChanceBooster3DayStoreItem"
+            },
+            {
+              "type": "CET_REWARD",
+              "reward": "/Lotus/Types/StoreItems/Boosters/AffinityBooster3DayStoreItem"
+            }
+          ]
+        },
+        {
+          "day": 358,
           "events": [
             {
               "type": "CET_CHALLENGE",
@@ -4678,59 +4613,37 @@
           ]
         },
         {
-          "day": 249,
+          "day": 360,
           "events": [
             {
-              "type": "CET_REWARD",
-              "reward": "/Lotus/StoreItems/Types/Items/MiscItems/WeaponUtilityUnlocker"
+              "type": "CET_UPGRADE",
+              "upgrade": "/Lotus/Upgrades/Calendar/AbilityStrength"
             },
             {
-              "type": "CET_REWARD",
-              "reward": "/Lotus/Types/StoreItems/Boosters/ModDropChanceBooster3DayStoreItem"
-            }
-          ]
-        },
-        {
-          "day": 260,
-          "events": [
-            {
-              "type": "CET_CHALLENGE",
-              "challenge": "/Lotus/Types/Challenges/Calendar1999/CalendarKillTankHard"
-            }
-          ]
-        },
-        {
-          "day": 261,
-          "events": [
+              "type": "CET_UPGRADE",
+              "upgrade": "/Lotus/Upgrades/Calendar/MeleeCritChance"
+            },
             {
               "type": "CET_UPGRADE",
               "upgrade": "/Lotus/Upgrades/Calendar/EnergyRestoration"
-            },
-            {
-              "type": "CET_UPGRADE",
-              "upgrade": "/Lotus/Upgrades/Calendar/MagazineCapacity"
-            },
-            {
-              "type": "CET_UPGRADE",
-              "upgrade": "/Lotus/Upgrades/Calendar/CompanionDamage"
             }
           ]
         },
         {
-          "day": 265,
+          "day": 361,
           "events": [
             {
               "type": "CET_REWARD",
-              "reward": "/Lotus/StoreItems/Types/BoosterPacks/CalendarArtifactPack"
+              "reward": "/Lotus/StoreItems/Types/Items/MiscItems/WeaponPrimaryArcaneUnlocker"
             },
             {
               "type": "CET_REWARD",
-              "reward": "/Lotus/StoreItems/Types/Items/MiscItems/UtilityUnlocker"
+              "reward": "/Lotus/StoreItems/Types/Items/MiscItems/WeaponSecondaryArcaneUnlocker"
             }
           ]
         }
       ],
-      "Season": "CST_SUMMER",
+      "Season": "CST_FALL",
       "YearIteration": 22,
       "Version": 19,
       "UpgradeAvaliabilityRequirements": [
@@ -4742,33 +4655,33 @@
     {
       "Activation": {
         "$date": {
-          "$numberLong": "1788739200000"
+          "$numberLong": "1789948800000"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789344000000"
+          "$numberLong": "1790553600000"
         }
       },
       "Type": "CT_LAB",
       "Missions": [
         {
           "faction": "FC_MITW",
-          "missionType": "MT_ARTIFACT",
+          "missionType": "MT_EXTERMINATION",
           "difficulties": [
             {
               "type": "CD_NORMAL",
-              "deviation": "StickyFingers",
+              "deviation": "FortifiedFoes",
               "risks": [
-                "ShieldedFoes"
+                "VoidAberration"
               ]
             },
             {
               "type": "CD_HARD",
-              "deviation": "StickyFingers",
+              "deviation": "FortifiedFoes",
               "risks": [
-                "ShieldedFoes",
-                "VoidAberration"
+                "VoidAberration",
+                "ShieldedFoes"
               ]
             }
           ]
@@ -4779,16 +4692,16 @@
           "difficulties": [
             {
               "type": "CD_NORMAL",
-              "deviation": "EximusGrenadiers",
+              "deviation": "AlchemicalShields",
               "risks": [
-                "Deflectors"
+                "RegeneratingEnemies"
               ]
             },
             {
               "type": "CD_HARD",
-              "deviation": "EximusGrenadiers",
+              "deviation": "AlchemicalShields",
               "risks": [
-                "Deflectors",
+                "RegeneratingEnemies",
                 "Voidburst"
               ]
             }
@@ -4796,43 +4709,43 @@
         },
         {
           "faction": "FC_MITW",
-          "missionType": "MT_DEFENSE",
+          "missionType": "MT_ARTIFACT",
           "difficulties": [
             {
               "type": "CD_NORMAL",
-              "deviation": "HostileSecurity",
+              "deviation": "FragileNodes",
               "risks": [
-                "AcceleratedEnemies"
+                "PointBlank"
               ]
             },
             {
               "type": "CD_HARD",
-              "deviation": "HostileSecurity",
+              "deviation": "FragileNodes",
               "risks": [
-                "AcceleratedEnemies",
-                "DrainingResiduals"
+                "PointBlank",
+                "ExplosiveCrawlers"
               ]
             }
           ]
         }
       ],
       "Variables": [
-        "VoidEnergyOverload",
-        "Gearless",
+        "ContactDamage",
         "DecayingFlesh",
+        "ShieldDelay",
         "AntiGuard"
       ],
-      "RandomSeed": 410800
+      "RandomSeed": 252696
     },
     {
       "Activation": {
         "$date": {
-          "$numberLong": "1788739200000"
+          "$numberLong": "1789948800000"
         }
       },
       "Expiry": {
         "$date": {
-          "$numberLong": "1789344000000"
+          "$numberLong": "1790553600000"
         }
       },
       "Type": "CT_HEX",
@@ -4845,15 +4758,15 @@
               "type": "CD_NORMAL",
               "deviation": "ContaminationZone",
               "risks": [
-                "AcceleratedEnemies"
+                "MurmurIncursion"
               ]
             },
             {
               "type": "CD_HARD",
               "deviation": "ContaminationZone",
               "risks": [
-                "AcceleratedEnemies",
-                "ArtilleryBeacons"
+                "MurmurIncursion",
+                "DrainingResiduals"
               ]
             }
           ]
@@ -4864,521 +4777,53 @@
           "difficulties": [
             {
               "type": "CD_NORMAL",
-              "deviation": "DisruptiveSounds",
+              "deviation": "ExplosiveEnergy",
               "risks": [
-                "EfervonFog"
+                "BalloonFest"
               ]
             },
             {
               "type": "CD_HARD",
-              "deviation": "DisruptiveSounds",
+              "deviation": "ExplosiveEnergy",
               "risks": [
-                "EfervonFog",
-                "PointBlank"
+                "BalloonFest",
+                "Voidburst"
               ]
             }
           ]
         },
         {
-          "faction": "FC_TECHROT",
-          "missionType": "MT_ENDLESS_CAPTURE",
+          "faction": "FC_SCALDRA",
+          "missionType": "MT_ASSASSINATION",
           "difficulties": [
             {
               "type": "CD_NORMAL",
-              "deviation": "DoubleTroubleLegacyte",
+              "deviation": "TankSuperToxic",
               "risks": [
-                "RegeneratingEnemies"
+                "ArtilleryBeacons"
               ]
             },
             {
               "type": "CD_HARD",
-              "deviation": "DoubleTroubleLegacyte",
+              "deviation": "TankSuperToxic",
               "risks": [
-                "RegeneratingEnemies",
-                "CompetitionSpillover"
+                "ArtilleryBeacons",
+                "HostileOvergrowth"
               ]
             }
           ]
         }
       ],
       "Variables": [
-        "DullBlades",
-        "OverSensitive",
-        "AbilityLockout",
-        "Undersupplied"
+        "Starvation",
+        "TimeDilation",
+        "Gearless",
+        "AntiGuard"
       ],
-      "RandomSeed": 420150
+      "RandomSeed": 710818
     }
   ],
   "Descents": [
-    {
-      "Activation": {
-        "$date": {
-          "$numberLong": "1788739200000"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789344000000"
-        }
-      },
-      "RandSeed": 125619693,
-      "Challenges": [
-        {
-          "Index": 1,
-          "Type": "DT_EXTERMINATE",
-          "Challenge": "ToxicFire",
-          "Level": "/Lotus/Levels/DevilTower/ArenaMelon.level",
-          "Specs": [
-            "/Lotus/Types/Game/EnemySpecs/CorpusGrineerMix"
-          ],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/ToxicFireEnhancementAura"
-          ]
-        },
-        {
-          "Index": 2,
-          "Type": "DT_LOOT_CREATURES",
-          "Challenge": "BasicLootCreatures",
-          "Level": "/Lotus/Levels/DevilTower/ArenaPeach.level",
-          "Specs": [],
-          "Auras": []
-        },
-        {
-          "Index": 3,
-          "Type": "DT_EXCAVATION",
-          "Challenge": "Sunlight",
-          "Level": "/Lotus/Levels/DevilTower/ArenaAvocado.level",
-          "Specs": [
-            "/Lotus/Types/Game/EnemySpecs/Tau/TauOrokinEmpireSpec"
-          ],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/DarknessAura",
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/SunlightAura"
-          ]
-        },
-        {
-          "Index": 4,
-          "Type": "DT_PRESURE_GAUGE",
-          "Challenge": "FieryTrailRollers",
-          "Level": "/Lotus/Levels/DevilTower/ArenaWaffle.level",
-          "Specs": [
-            "/Lotus/Types/Game/EnemySpecs/Tau/CoHRollerSpec"
-          ],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/FieryTrailAura"
-          ]
-        },
-        {
-          "Index": 5,
-          "Type": "DT_ALCHEMY",
-          "Challenge": "FieryTrail",
-          "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
-          "Specs": [
-            "/Lotus/Types/Game/EnemySpecs/Narmer/PNWNarmerDesertGrineerExterminate"
-          ],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/FieryTrailAura"
-          ]
-        },
-        {
-          "Index": 6,
-          "Type": "DT_BREAK_TARGETS",
-          "Challenge": "NC_MineField",
-          "Level": "/Lotus/Levels/DevilTower/ArenaPeach.level",
-          "Specs": [],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHMineFieldAura"
-          ]
-        },
-        {
-          "Index": 7,
-          "Type": "DT_PROTOFRAME",
-          "Challenge": "Wisp",
-          "Level": "/Lotus/Levels/DevilTower/ProtoframeRoomWisp.level",
-          "Specs": [],
-          "Auras": []
-        },
-        {
-          "Index": 8,
-          "Type": "DT_CAPTURE",
-          "Challenge": "SpicyKnife",
-          "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
-          "Specs": [
-            "/Lotus/Types/Game/EnemySpecs/VaniaExterminateScaldraNoBalloonSpec"
-          ],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/SpicyKnifeAura"
-          ]
-        },
-        {
-          "Index": 9,
-          "Type": "DT_BOSS",
-          "Challenge": "ArchonAmar",
-          "Level": "/Lotus/Levels/DevilTower/BossArenaSmall.level",
-          "Specs": [],
-          "Auras": []
-        },
-        {
-          "Index": 10,
-          "Type": "DT_INTERCEPTION",
-          "Challenge": "VoidAberration",
-          "Level": "/Lotus/Levels/DevilTower/ArenaCoconut.level",
-          "Specs": [
-            "/Lotus/Types/Game/EnemySpecs/Tau/CoHPNWNarmerCorpusGasExterminate"
-          ],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/DarknessAura",
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHVoidAberrationAura"
-          ]
-        },
-        {
-          "Index": 11,
-          "Type": "DT_UNIQUE",
-          "Challenge": "RaceHorse",
-          "Level": "/Lotus/Levels/DevilTower/SpecialChallengeArena02.level",
-          "Specs": [],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHHorseAura",
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/DisableSelfReviveAura"
-          ]
-        },
-        {
-          "Index": 12,
-          "Type": "DT_SHRINE_DEFENSE",
-          "Challenge": "FireChain",
-          "Level": "/Lotus/Levels/DevilTower/ArenaMelon.level",
-          "Specs": [
-            "/Lotus/Types/Game/EnemySpecs/Tau/CoHGrineerExterminateFire"
-          ],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/FireChainAura"
-          ]
-        },
-        {
-          "Index": 13,
-          "Type": "DT_NETRACELLS",
-          "Challenge": "HeavyWeaponsOnly",
-          "Level": "/Lotus/Levels/DevilTower/ArenaGrape.level",
-          "Specs": [
-            "/Lotus/Types/Game/EnemySpecs/Tau/CoHDesertGrineerExterminate"
-          ],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/HeavyWeaponSpawnAura",
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/HeavyWeaponsOnlyAura"
-          ]
-        },
-        {
-          "Index": 14,
-          "Type": "DT_PROTOFRAME",
-          "Challenge": "Harrow",
-          "Level": "/Lotus/Levels/DevilTower/ProtoframeRoomHarrow.level",
-          "Specs": [],
-          "Auras": []
-        },
-        {
-          "Index": 15,
-          "Type": "DT_COLLECTION",
-          "Challenge": "NC_Darkness",
-          "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
-          "Specs": [],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/DarknessAura"
-          ]
-        },
-        {
-          "Index": 16,
-          "Type": "DT_BREAK_TARGETS",
-          "Challenge": "BasicBreakTargets",
-          "Level": "/Lotus/Levels/DevilTower/ArenaAvocado.level",
-          "Specs": [],
-          "Auras": []
-        },
-        {
-          "Index": 17,
-          "Type": "DT_EXTERMINATE",
-          "Challenge": "HordeWeakpoints",
-          "Level": "/Lotus/Levels/DevilTower/ArenaPeach.level",
-          "Specs": [
-            "/Lotus/Types/Game/EnemySpecs/Tau/CoHHordeSpec"
-          ],
-          "Auras": [
-            "/Lotus/Types/Gameplay/EntratiLab/LabConquest/GenericFortifiedFoesWeakpointAura"
-          ]
-        },
-        {
-          "Index": 18,
-          "Type": "DT_BOSS",
-          "Challenge": "InfestedLichDuo",
-          "Level": "/Lotus/Levels/DevilTower/ArenaEggplant.level",
-          "Specs": [
-            "/Lotus/Types/Game/EnemySpecs/CorpusInfestedMix"
-          ],
-          "Auras": [
-            "/Lotus/Types/Gameplay/DevilTower/LiteGameModes/CoHNemesisAura"
-          ]
-        },
-        {
-          "Index": 19,
-          "Type": "DT_MIMICS",
-          "Challenge": "BasicMimics",
-          "Level": "/Lotus/Levels/DevilTower/ArenaAvocado.level",
-          "Specs": [],
-          "Auras": []
-        },
-        {
-          "Index": 20,
-          "Type": "DT_DEFENSE",
-          "Challenge": "NarmerPhobia",
-          "Level": "/Lotus/Levels/DevilTower/ArenaCoconut.level",
-          "Specs": [
-            "/Lotus/Types/Game/EnemySpecs/FiveFatesDefense"
-          ],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHNarmerPhobiaAura"
-          ]
-        },
-        {
-          "Index": 21,
-          "Type": "DT_PROTOFRAME",
-          "Challenge": "Devil",
-          "Level": "/Lotus/Levels/DevilTower/BossArenaUriel.level",
-          "Specs": [],
-          "Auras": []
-        }
-      ]
-    },
-    {
-      "Activation": {
-        "$date": {
-          "$numberLong": "1789344000000"
-        }
-      },
-      "Expiry": {
-        "$date": {
-          "$numberLong": "1789948800000"
-        }
-      },
-      "RandSeed": 1477610148,
-      "Challenges": [
-        {
-          "Index": 1,
-          "Type": "DT_EXCAVATION",
-          "Challenge": "SecuritySpin",
-          "Level": "/Lotus/Levels/DevilTower/ArenaMelon.level",
-          "Specs": [
-            "/Lotus/Types/Game/EnemySpecs/Tau/CoHEntratiExterminateSpec"
-          ],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHSecuritySpinAura"
-          ]
-        },
-        {
-          "Index": 2,
-          "Type": "DT_SABOTAGE_DEFENSE",
-          "Challenge": "ToxicFire",
-          "Level": "/Lotus/Levels/DevilTower/ArenaWaffle.level",
-          "Specs": [
-            "/Lotus/Types/Game/EnemySpecs/Tau/Tau12MinWarDaxSpec"
-          ],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/ToxicFireEnhancementAura"
-          ]
-        },
-        {
-          "Index": 3,
-          "Type": "DT_COLLECTION",
-          "Challenge": "NC_SlipAndSlide",
-          "Level": "/Lotus/Levels/DevilTower/ArenaGrape.level",
-          "Specs": [],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHSlipAndSlideAura"
-          ]
-        },
-        {
-          "Index": 4,
-          "Type": "DT_EXTERMINATE",
-          "Challenge": "NecroMechWeakpoints",
-          "Level": "/Lotus/Levels/DevilTower/ArenaPeach.level",
-          "Specs": [
-            "/Lotus/Types/Game/EnemySpecs/Tau/CoHNecroMechSpec"
-          ],
-          "Auras": [
-            "/Lotus/Types/Gameplay/EntratiLab/LabConquest/GenericFortifiedFoesWeakpointAura"
-          ]
-        },
-        {
-          "Index": 5,
-          "Type": "DT_RACE",
-          "Challenge": "BasicRace",
-          "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
-          "Specs": [],
-          "Auras": []
-        },
-        {
-          "Index": 6,
-          "Type": "DT_PRESURE_GAUGE",
-          "Challenge": "FieryTrail",
-          "Level": "/Lotus/Levels/DevilTower/ArenaBagel.level",
-          "Specs": [
-            "/Lotus/Types/Game/EnemySpecs/Tau/CoHGrineerSealabExterminate"
-          ],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/FieryTrailAura"
-          ]
-        },
-        {
-          "Index": 7,
-          "Type": "DT_PROTOFRAME",
-          "Challenge": "Wisp",
-          "Level": "/Lotus/Levels/DevilTower/ProtoframeRoomWisp.level",
-          "Specs": [],
-          "Auras": []
-        },
-        {
-          "Index": 8,
-          "Type": "DT_BOSS",
-          "Challenge": "StalkerParty",
-          "Level": "/Lotus/Levels/DevilTower/ArenaGrape.level",
-          "Specs": [],
-          "Auras": []
-        },
-        {
-          "Index": 9,
-          "Type": "DT_ALCHEMY",
-          "Challenge": "RangedArcadiaOnly",
-          "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
-          "Specs": [
-            "/Lotus/Types/Game/EnemySpecs/Tau/CoHRangeOnlySpec"
-          ],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHArcadeAutomataAura"
-          ]
-        },
-        {
-          "Index": 10,
-          "Type": "DT_LOOT_CREATURES",
-          "Challenge": "BasicLootCreatures",
-          "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
-          "Specs": [],
-          "Auras": []
-        },
-        {
-          "Index": 11,
-          "Type": "DT_UNIQUE",
-          "Challenge": "RaceHorse",
-          "Level": "/Lotus/Levels/DevilTower/SpecialChallengeArena03.level",
-          "Specs": [],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHHorseAura",
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/DisableSelfReviveAura"
-          ]
-        },
-        {
-          "Index": 12,
-          "Type": "DT_INFESTED_SALVAGE",
-          "Challenge": "Escapist",
-          "Level": "/Lotus/Levels/DevilTower/ArenaPeach.level",
-          "Specs": [
-            "/Lotus/Types/Game/EnemySpecs/Tau/CoHCorpusExterminateMixed"
-          ],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHEscapistAura"
-          ]
-        },
-        {
-          "Index": 13,
-          "Type": "DT_BREAK_TARGETS",
-          "Challenge": "BasicBreakTargets",
-          "Level": "/Lotus/Levels/DevilTower/ArenaPeach.level",
-          "Specs": [],
-          "Auras": []
-        },
-        {
-          "Index": 14,
-          "Type": "DT_PROTOFRAME",
-          "Challenge": "Harrow",
-          "Level": "/Lotus/Levels/DevilTower/ProtoframeRoomHarrow.level",
-          "Specs": [],
-          "Auras": []
-        },
-        {
-          "Index": 15,
-          "Type": "DT_SABOTAGE_DEFENSE",
-          "Challenge": "NarmerPhobia",
-          "Level": "/Lotus/Levels/DevilTower/ArenaEggplant.level",
-          "Specs": [
-            "/Lotus/Types/Game/EnemySpecs/Tau/CoHGrineerNightwatchExterminate"
-          ],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHNarmerPhobiaAura"
-          ]
-        },
-        {
-          "Index": 16,
-          "Type": "DT_SABOTAGE_HIVE",
-          "Challenge": "PowerHouse",
-          "Level": "/Lotus/Levels/DevilTower/ArenaBagel.level",
-          "Specs": [
-            "/Lotus/Types/Game/EnemySpecs/FiveFatesDefense"
-          ],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/PowerHouseEnhancementAura"
-          ]
-        },
-        {
-          "Index": 17,
-          "Type": "DT_EXCAVATION",
-          "Challenge": "VoidAberration",
-          "Level": "/Lotus/Levels/DevilTower/ArenaGrape.level",
-          "Specs": [
-            "/Lotus/Types/Game/EnemySpecs/Tau/CoHTauGrineerSpec"
-          ],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/DarknessAura",
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHVoidAberrationAura"
-          ]
-        },
-        {
-          "Index": 18,
-          "Type": "DT_MIMICS",
-          "Challenge": "BasicMimics",
-          "Level": "/Lotus/Levels/DevilTower/ArenaPeach.level",
-          "Specs": [],
-          "Auras": []
-        },
-        {
-          "Index": 19,
-          "Type": "DT_ALCHEMY",
-          "Challenge": "SlipAndSlide",
-          "Level": "/Lotus/Levels/DevilTower/ArenaBagel.level",
-          "Specs": [
-            "/Lotus/Types/Game/EnemySpecs/Tau/CoHForestGrineerFairy"
-          ],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHSlipAndSlideAura"
-          ]
-        },
-        {
-          "Index": 20,
-          "Type": "DT_COLLECTION",
-          "Challenge": "NC_Darkness",
-          "Level": "/Lotus/Levels/DevilTower/ArenaCoconut.level",
-          "Specs": [],
-          "Auras": [
-            "/Lotus/Types/Scripts/Tau/CoH/Complications/DarknessAura"
-          ]
-        },
-        {
-          "Index": 21,
-          "Type": "DT_PROTOFRAME",
-          "Challenge": "Devil",
-          "Level": "/Lotus/Levels/DevilTower/BossArenaUriel.level",
-          "Specs": [],
-          "Auras": []
-        }
-      ]
-    },
     {
       "Activation": {
         "$date": {
@@ -6330,31 +5775,508 @@
           "Auras": []
         }
       ]
+    },
+    {
+      "Activation": {
+        "$date": {
+          "$numberLong": "1792368000000"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1792972800000"
+        }
+      },
+      "RandSeed": 1892138563,
+      "Challenges": [
+        {
+          "Index": 1,
+          "Type": "DT_EXTERMINATE",
+          "Challenge": "FreezeInShoot",
+          "Level": "/Lotus/Levels/DevilTower/ArenaCoconut.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/Tau/CoHPNWNarmerCorpusGasExterminate"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/FreezeNShootEnhancementAura"
+          ]
+        },
+        {
+          "Index": 2,
+          "Type": "DT_SABOTAGE_HIVE",
+          "Challenge": "Manics",
+          "Level": "/Lotus/Levels/DevilTower/ArenaCoconut.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/Tau/CoHManicSpec"
+          ],
+          "Auras": []
+        },
+        {
+          "Index": 3,
+          "Type": "DT_INFESTED_SALVAGE",
+          "Challenge": "BlitzLeech",
+          "Level": "/Lotus/Levels/DevilTower/ArenaEggplant.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/VaniaExterminateTechrotSpec"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/BlitzLeechEnhancementAura"
+          ]
+        },
+        {
+          "Index": 4,
+          "Type": "DT_ALCHEMY",
+          "Challenge": "ShockingLeech",
+          "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/Tau/CoHGrineerNightwatchExterminate"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/ShockingLeechEnhancementAura"
+          ]
+        },
+        {
+          "Index": 5,
+          "Type": "DT_PRESURE_GAUGE",
+          "Challenge": "HeadShotsOnly",
+          "Level": "/Lotus/Levels/DevilTower/ArenaWaffle.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/OrokinExterminateB"
+          ],
+          "Auras": [
+            "/Lotus/Types/Gameplay/EntratiLab/LabConquest/GenericFortifiedFoesWeakpointAura"
+          ]
+        },
+        {
+          "Index": 6,
+          "Type": "DT_SHRINE_DEFENSE",
+          "Challenge": "RangedArcadiaOnly",
+          "Level": "/Lotus/Levels/DevilTower/ArenaGrape.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/Tau/CoHRangeOnlySpec"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHArcadeAutomataAura"
+          ]
+        },
+        {
+          "Index": 7,
+          "Type": "DT_PROTOFRAME",
+          "Challenge": "Wisp",
+          "Level": "/Lotus/Levels/DevilTower/ProtoframeRoomWisp.level",
+          "Specs": [],
+          "Auras": []
+        },
+        {
+          "Index": 8,
+          "Type": "DT_DEFENSE",
+          "Challenge": "SpicyKnife",
+          "Level": "/Lotus/Levels/DevilTower/ArenaGrape.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/Narmer/PNWNarmerForestGrineerExterminate"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/SpicyKnifeAura"
+          ]
+        },
+        {
+          "Index": 9,
+          "Type": "DT_COLLECTION",
+          "Challenge": "NC_Darkness",
+          "Level": "/Lotus/Levels/DevilTower/ArenaBagel.level",
+          "Specs": [],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/DarknessAura"
+          ]
+        },
+        {
+          "Index": 10,
+          "Type": "DT_INTERCEPTION",
+          "Challenge": "ArbitrationDrones",
+          "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/Tau/CoHCorpusExterminateHumans"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHArbitrationSupportAura"
+          ]
+        },
+        {
+          "Index": 11,
+          "Type": "DT_LOOT_CREATURES",
+          "Challenge": "BasicLootCreatures",
+          "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
+          "Specs": [],
+          "Auras": []
+        },
+        {
+          "Index": 12,
+          "Type": "DT_EXCAVATION",
+          "Challenge": "Darkness",
+          "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/VaniaExterminateScaldraNoBalloonSpec"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/DarknessAura"
+          ]
+        },
+        {
+          "Index": 13,
+          "Type": "DT_INFESTED_SALVAGE",
+          "Challenge": "UnseenFoes",
+          "Level": "/Lotus/Levels/DevilTower/ArenaPeach.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/Tau/CoHDesertGrineerExterminate"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHUnseenFoesAura"
+          ]
+        },
+        {
+          "Index": 14,
+          "Type": "DT_PROTOFRAME",
+          "Challenge": "Harrow",
+          "Level": "/Lotus/Levels/DevilTower/ProtoframeRoomHarrow.level",
+          "Specs": [],
+          "Auras": []
+        },
+        {
+          "Index": 15,
+          "Type": "DT_BREAK_TARGETS",
+          "Challenge": "BasicBreakTargets",
+          "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
+          "Specs": [],
+          "Auras": []
+        },
+        {
+          "Index": 16,
+          "Type": "DT_UNIQUE",
+          "Challenge": "HorseCombatOnly",
+          "Level": "/Lotus/Levels/DevilTower/SpecialChallengeArena01.level",
+          "Specs": [],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHHorseAura",
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/DisableSelfReviveAura"
+          ]
+        },
+        {
+          "Index": 17,
+          "Type": "DT_NETRACELLS",
+          "Challenge": "HeavyWeaponsOnly",
+          "Level": "/Lotus/Levels/DevilTower/ArenaBagel.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/CorpusGrineerMix"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/HeavyWeaponSpawnAura",
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/HeavyWeaponsOnlyAura"
+          ]
+        },
+        {
+          "Index": 18,
+          "Type": "DT_COLLECTION",
+          "Challenge": "NC_MineField",
+          "Level": "/Lotus/Levels/DevilTower/ArenaWaffle.level",
+          "Specs": [],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHMineFieldAura"
+          ]
+        },
+        {
+          "Index": 19,
+          "Type": "DT_MIMICS",
+          "Challenge": "BasicMimics",
+          "Level": "/Lotus/Levels/DevilTower/ArenaGrape.level",
+          "Specs": [],
+          "Auras": []
+        },
+        {
+          "Index": 20,
+          "Type": "DT_SHRINE_DEFENSE",
+          "Challenge": "Sunlight",
+          "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/Tau/CoHCorpusGasExterminateMixed"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/DarknessAura",
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/SunlightAura"
+          ]
+        },
+        {
+          "Index": 21,
+          "Type": "DT_PROTOFRAME",
+          "Challenge": "Devil",
+          "Level": "/Lotus/Levels/DevilTower/BossArenaUriel.level",
+          "Specs": [],
+          "Auras": []
+        }
+      ]
+    },
+    {
+      "Activation": {
+        "$date": {
+          "$numberLong": "1792972800000"
+        }
+      },
+      "Expiry": {
+        "$date": {
+          "$numberLong": "1793577600000"
+        }
+      },
+      "RandSeed": 4224673291,
+      "Challenges": [
+        {
+          "Index": 1,
+          "Type": "DT_ALCHEMY",
+          "Challenge": "FreezeInShoot",
+          "Level": "/Lotus/Levels/DevilTower/ArenaCherry.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/Narmer/PNWNarmerForestGrineerExterminate"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/FreezeNShootEnhancementAura"
+          ]
+        },
+        {
+          "Index": 2,
+          "Type": "DT_DEFENSE",
+          "Challenge": "UnseenFoes",
+          "Level": "/Lotus/Levels/DevilTower/ArenaCherry.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/FiveFatesDefense"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHUnseenFoesAura"
+          ]
+        },
+        {
+          "Index": 3,
+          "Type": "DT_MIMICS",
+          "Challenge": "BasicMimics",
+          "Level": "/Lotus/Levels/DevilTower/ArenaCoconut.level",
+          "Specs": [],
+          "Auras": []
+        },
+        {
+          "Index": 4,
+          "Type": "DT_EXCAVATION",
+          "Challenge": "NarmerPhobia",
+          "Level": "/Lotus/Levels/DevilTower/ArenaMelon.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/Tau/CoHTauGrineerSpec"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHNarmerPhobiaAura"
+          ]
+        },
+        {
+          "Index": 5,
+          "Type": "DT_SABOTAGE_DEFENSE",
+          "Challenge": "PowerHouse",
+          "Level": "/Lotus/Levels/DevilTower/ArenaMelon.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/Tau/CoHVaniaScaldraTechrot"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/PowerHouseEnhancementAura"
+          ]
+        },
+        {
+          "Index": 6,
+          "Type": "DT_BREAK_TARGETS",
+          "Challenge": "NC_VoidAberration",
+          "Level": "/Lotus/Levels/DevilTower/ArenaGrape.level",
+          "Specs": [],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/DarknessAura",
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHVoidAberrationAura"
+          ]
+        },
+        {
+          "Index": 7,
+          "Type": "DT_PROTOFRAME",
+          "Challenge": "Wisp",
+          "Level": "/Lotus/Levels/DevilTower/ProtoframeRoomWisp.level",
+          "Specs": [],
+          "Auras": []
+        },
+        {
+          "Index": 8,
+          "Type": "DT_NETRACELLS",
+          "Challenge": "Escapist",
+          "Level": "/Lotus/Levels/DevilTower/ArenaAvocado.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/Tau/CoHCorpusExterminateMixed"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHEscapistAura"
+          ]
+        },
+        {
+          "Index": 9,
+          "Type": "DT_EXTERMINATE",
+          "Challenge": "ArbitrationDrones",
+          "Level": "/Lotus/Levels/DevilTower/ArenaCoconut.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/Tau/CoHGrineerExterminateFire"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHArbitrationSupportAura"
+          ]
+        },
+        {
+          "Index": 10,
+          "Type": "DT_PRESURE_GAUGE",
+          "Challenge": "SpikeCeiling",
+          "Level": "/Lotus/Levels/DevilTower/ArenaWaffle.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/CorpusInfestedMix"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHSpikeOrbAura"
+          ]
+        },
+        {
+          "Index": 11,
+          "Type": "DT_INFESTED_SALVAGE",
+          "Challenge": "VeryToxic",
+          "Level": "/Lotus/Levels/DevilTower/ArenaWaffle.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/VaniaExterminateScaldraNoBalloonSpec"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/ToxicLeechEnhancementAura"
+          ]
+        },
+        {
+          "Index": 12,
+          "Type": "DT_BOSS",
+          "Challenge": "Kullervo",
+          "Level": "/Lotus/Levels/DevilTower/BossArenaSmall.level",
+          "Specs": [],
+          "Auras": []
+        },
+        {
+          "Index": 13,
+          "Type": "DT_LOOT",
+          "Challenge": "BasicLoot",
+          "Level": "/Lotus/Levels/DevilTower/ArenaMelon.level",
+          "Specs": [],
+          "Auras": []
+        },
+        {
+          "Index": 14,
+          "Type": "DT_PROTOFRAME",
+          "Challenge": "Harrow",
+          "Level": "/Lotus/Levels/DevilTower/ProtoframeRoomHarrow.level",
+          "Specs": [],
+          "Auras": []
+        },
+        {
+          "Index": 15,
+          "Type": "DT_SABOTAGE_DEFENSE",
+          "Challenge": "RocketsOnly",
+          "Level": "/Lotus/Levels/DevilTower/ArenaBagel.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/Duviri/Arena/DuviriExterminateHardmodeA"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/RocketSpawnAura",
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/RocketsOnlyAura"
+          ]
+        },
+        {
+          "Index": 16,
+          "Type": "DT_ALCHEMY",
+          "Challenge": "Sentients",
+          "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/Tau/CoHSentientSurvival"
+          ],
+          "Auras": []
+        },
+        {
+          "Index": 17,
+          "Type": "DT_SABOTAGE_HIVE",
+          "Challenge": "HardShell",
+          "Level": "/Lotus/Levels/DevilTower/ArenaCherry.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/Tau/CoHPNWNarmerCorpusGasExterminate"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/HardShellEnhancementAura"
+          ]
+        },
+        {
+          "Index": 18,
+          "Type": "DT_EXTERMINATE",
+          "Challenge": "NullifierOnly",
+          "Level": "/Lotus/Levels/DevilTower/ArenaBagel.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/Tau/CoHNullifierOnlySpec"
+          ],
+          "Auras": []
+        },
+        {
+          "Index": 19,
+          "Type": "DT_SHRINE_DEFENSE",
+          "Challenge": "RangedArcadiaOnly",
+          "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/Tau/CoHRangeOnlySpec"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHArcadeAutomataAura"
+          ]
+        },
+        {
+          "Index": 20,
+          "Type": "DT_DEFENSE",
+          "Challenge": "ToxicFire",
+          "Level": "/Lotus/Levels/DevilTower/ArenaAvocado.level",
+          "Specs": [
+            "/Lotus/Types/Game/EnemySpecs/Tau/CoHCorpusGasExterminateMixed"
+          ],
+          "Auras": [
+            "/Lotus/Types/Scripts/Tau/CoH/Complications/ToxicFireEnhancementAura"
+          ]
+        },
+        {
+          "Index": 21,
+          "Type": "DT_PROTOFRAME",
+          "Challenge": "Devil",
+          "Level": "/Lotus/Levels/DevilTower/BossArenaUriel.level",
+          "Specs": [],
+          "Auras": []
+        }
+      ]
     }
   ],
-  "Tmp": "{\"prisbegin\":\"1687363200\",\"prisend\":\"1688659200\",\"cavabegin\":\"1690569011\",\"enableUGC\":true,\"enable2FA\":true,\"enableTrading\":true,\"lqo9\":{\"mt\":[\"Survival\",\"Extermination\",\"Alchemy\"],\"mv\":[\"UnpoweredCapsules\",\"FortifiedFoes\",\"AlchemicalShields\"],\"c\":[[\"RegeneratingEnemies\",\"PointBlank\"],[\"Quicksand\",\"EMPBlackHole\"],[\"Deflectors\",\"AcceleratedEnemies\"]],\"fv\":[\"ContactDamage\",\"Withering\",\"Gearless\",\"Exhaustion\"]},\"fbst\":{\"a\":1789315200,\"e\":1789322400,\"n\":1789344000},\"hqo1\":{\"mt\":[\"Extermination\",\"Survival\",\"Defense\"],\"mv\":[\"EscalateImmediately\",\"TechrotConjunction\",\"ChemicalNoise\"],\"mf\":[9,9,8],\"c\":[[\"JadeSpring\",\"HeavyWarfare\"],[\"MiasmiteHive\",\"PointBlank\"],[\"ArcadeAutomata\",\"HostileOvergrowth\"]],\"fv\":[\"OverSensitive\",\"Armorless\",\"DullBlades\",\"TimeDilation\"]},\"lqo51\":{\"mt\":[\"Extermination\",\"Disruption\",\"Assassination\"],\"mv\":[\"GrowingIncursion\",\"FragileNodes\",\"InfiniteTide\"],\"c\":[[\"AcceleratedEnemies\",\"EMPBlackHole\"],[\"ExplosiveCrawlers\",\"Voidburst\"],[\"PointBlank\",\"ShieldedFoes\"]],\"fv\":[\"ContactDamage\",\"Gearless\",\"Armorless\",\"AbilityLockout\"]},\"hqo2\":{\"mt\":[\"EndlessCapture\",\"Extermination\",\"Defense\"],\"mv\":[\"MutatedEnemies\",\"FortifiedFoes\",\"ChemicalNoise\"],\"mf\":[9,9,8],\"c\":[[\"AcceleratedEnemies\",\"ShieldedFoes\"],[\"ExplosiveSummer\",\"InfectedTechrot\"],[\"ArcadeAutomata\",\"HostileOvergrowth\"]],\"fv\":[\"Starvation\",\"Armorless\",\"ContactDamage\",\"AbilityLockout\"]},\"hqo3\":{\"mt\":[\"Survival\",\"Defense\",\"Extermination\"],\"mv\":[\"ContaminationZone\",\"DisruptiveSounds\",\"EscalateImmediately\"],\"mf\":[8,8,9],\"c\":[[\"Deflectors\",\"HostileOvergrowth\"],[\"MurmurIncursion\",\"Quicksand\"],[\"VoidAberration\",\"CompetitionSpillover\"]],\"fv\":[\"TimeDilation\",\"Withering\",\"AntiGuard\",\"EnergyStarved\"]},\"lqo66\":{\"mt\":[\"Survival\",\"Alchemy\",\"Extermination\"],\"mv\":[\"UnpoweredCapsules\",\"EximusGrenadiers\",\"GrowingIncursion\"],\"c\":[[\"RegeneratingEnemies\",\"Quicksand\"],[\"DrainingResiduals\",\"ExplosiveCrawlers\"],[\"AntiMaterialWeapons\",\"EMPBlackHole\"]],\"fv\":[\"Undersupplied\",\"ShieldDelay\",\"Exhaustion\",\"DecayingFlesh\"]},\"hqo18\":{\"mt\":[\"EndlessCapture\",\"Survival\",\"Defense\"],\"mv\":[\"DoubleTroubleLegacyte\",\"ContaminationZone\",\"ChemicalNoise\"],\"mf\":[9,8,8],\"c\":[[\"HostileOvergrowth\",\"RegeneratingEnemies\"],[\"VoidAberration\",\"Quicksand\"],[\"DrainingResiduals\",\"PointBlank\"]],\"fv\":[\"OperatorLockout\",\"OverSensitive\",\"Starvation\",\"ContactDamage\"]},\"tcaz\":0,\"tces\":true,\"tcend26\":true,\"sfn\":555}",
+  "Tmp": "{\"prisbegin\":\"1687363200\",\"prisend\":\"1688659200\",\"cavabegin\":\"1690569011\",\"enableUGC\":true,\"enable2FA\":true,\"enableTrading\":true,\"lqo9\":{\"mt\":[\"Survival\",\"Extermination\",\"Alchemy\"],\"mv\":[\"UnpoweredCapsules\",\"FortifiedFoes\",\"AlchemicalShields\"],\"c\":[[\"RegeneratingEnemies\",\"PointBlank\"],[\"Quicksand\",\"EMPBlackHole\"],[\"Deflectors\",\"AcceleratedEnemies\"]],\"fv\":[\"ContactDamage\",\"Withering\",\"Gearless\",\"Exhaustion\"]},\"fbst\":{\"a\":1790179200,\"e\":1790186400,\"n\":1790208000},\"hqo1\":{\"mt\":[\"Extermination\",\"Survival\",\"Defense\"],\"mv\":[\"EscalateImmediately\",\"TechrotConjunction\",\"ChemicalNoise\"],\"mf\":[9,9,8],\"c\":[[\"JadeSpring\",\"HeavyWarfare\"],[\"MiasmiteHive\",\"PointBlank\"],[\"ArcadeAutomata\",\"HostileOvergrowth\"]],\"fv\":[\"OverSensitive\",\"Armorless\",\"DullBlades\",\"TimeDilation\"]},\"lqo51\":{\"mt\":[\"Extermination\",\"Disruption\",\"Assassination\"],\"mv\":[\"GrowingIncursion\",\"FragileNodes\",\"InfiniteTide\"],\"c\":[[\"AcceleratedEnemies\",\"EMPBlackHole\"],[\"ExplosiveCrawlers\",\"Voidburst\"],[\"PointBlank\",\"ShieldedFoes\"]],\"fv\":[\"ContactDamage\",\"Gearless\",\"Armorless\",\"AbilityLockout\"]},\"hqo2\":{\"mt\":[\"EndlessCapture\",\"Extermination\",\"Defense\"],\"mv\":[\"MutatedEnemies\",\"FortifiedFoes\",\"ChemicalNoise\"],\"mf\":[9,9,8],\"c\":[[\"AcceleratedEnemies\",\"ShieldedFoes\"],[\"ExplosiveSummer\",\"InfectedTechrot\"],[\"ArcadeAutomata\",\"HostileOvergrowth\"]],\"fv\":[\"Starvation\",\"Armorless\",\"ContactDamage\",\"AbilityLockout\"]},\"hqo3\":{\"mt\":[\"Survival\",\"Defense\",\"Extermination\"],\"mv\":[\"ContaminationZone\",\"DisruptiveSounds\",\"EscalateImmediately\"],\"mf\":[8,8,9],\"c\":[[\"Deflectors\",\"HostileOvergrowth\"],[\"MurmurIncursion\",\"Quicksand\"],[\"VoidAberration\",\"CompetitionSpillover\"]],\"fv\":[\"TimeDilation\",\"Withering\",\"AntiGuard\",\"EnergyStarved\"]},\"lqo66\":{\"mt\":[\"Survival\",\"Alchemy\",\"Extermination\"],\"mv\":[\"UnpoweredCapsules\",\"EximusGrenadiers\",\"GrowingIncursion\"],\"c\":[[\"RegeneratingEnemies\",\"Quicksand\"],[\"DrainingResiduals\",\"ExplosiveCrawlers\"],[\"AntiMaterialWeapons\",\"EMPBlackHole\"]],\"fv\":[\"Undersupplied\",\"ShieldDelay\",\"Exhaustion\",\"DecayingFlesh\"]},\"hqo18\":{\"mt\":[\"EndlessCapture\",\"Survival\",\"Defense\"],\"mv\":[\"DoubleTroubleLegacyte\",\"ContaminationZone\",\"ChemicalNoise\"],\"mf\":[9,8,8],\"c\":[[\"HostileOvergrowth\",\"RegeneratingEnemies\"],[\"VoidAberration\",\"Quicksand\"],[\"DrainingResiduals\",\"PointBlank\"]],\"fv\":[\"OperatorLockout\",\"OverSensitive\",\"Starvation\",\"ContactDamage\"]},\"tcaz\":0,\"tces\":true,\"tcend26\":true,\"sfn\":550,\"QTCCFloofLimit:/Lotus/Types/Items/ShipDecos/Plushies/PlushyVoruna\":40000,\"QTCCFloofLimit:/Lotus/Types/Items/ShipDecos/Plushies/PlushyValkyr\":40000}",
   "WeeklyVaultBonusRewards": [
     {
-      "WeekCount": 656,
-      "BonusRegion": "/Lotus/Language/Locations/Saturn",
+      "WeekCount": 658,
+      "BonusRegion": "/Lotus/Language/Locations/Uranus",
       "Rewards": [
         {
           "RewardClaimed": false,
           "PointThreshold": 500,
           "ItemCount": 12,
-          "Reward": "/Lotus/StoreItems/Types/Items/MiscItems/NeuralSensor"
+          "Reward": "/Lotus/StoreItems/Types/Items/MiscItems/OrokinCell"
         },
         {
           "RewardClaimed": false,
           "PointThreshold": 1000,
-          "ItemCount": 3,
-          "Reward": "/Lotus/StoreItems/Types/Items/MiscItems/SchismKey"
+          "ItemCount": 40,
+          "Reward": "/Lotus/StoreItems/Upgrades/Mods/FusionBundles/UncommonFusionBundle"
         },
         {
           "RewardClaimed": false,
           "PointThreshold": 1500,
-          "ItemCount": 1,
-          "Reward": "/Lotus/StoreItems/Types/Items/MiscItems/OrokinCatalyst"
+          "ItemCount": 2,
+          "Reward": "/Lotus/StoreItems/Types/BoosterPacks/RandomProjection"
         },
         {
           "RewardClaimed": false,
@@ -6365,32 +6287,32 @@
       ]
     },
     {
-      "WeekCount": 657,
-      "BonusRegion": "/Lotus/Language/Locations/Void",
+      "WeekCount": 659,
+      "BonusRegion": "/Lotus/Language/Locations/Mars",
       "Rewards": [
         {
           "RewardClaimed": false,
           "PointThreshold": 500,
           "ItemCount": 5,
-          "Reward": "/Lotus/StoreItems/Types/Items/Research/EnergyComponent"
+          "Reward": "/Lotus/StoreItems/Types/Items/Research/ChemComponent"
         },
         {
           "RewardClaimed": false,
           "PointThreshold": 1000,
           "ItemCount": 1,
-          "Reward": "/Lotus/StoreItems/Types/PickUps/Credits/50000Credits"
+          "Reward": "/Lotus/StoreItems/Types/Items/MiscItems/Forma"
         },
         {
           "RewardClaimed": false,
           "PointThreshold": 1500,
-          "ItemCount": 1,
-          "Reward": "/Lotus/StoreItems/Types/Items/MiscItems/OrokinCatalyst"
+          "ItemCount": 60,
+          "Reward": "/Lotus/StoreItems/Upgrades/Mods/FusionBundles/UncommonFusionBundle"
         },
         {
           "RewardClaimed": false,
           "PointThreshold": 2000,
-          "ItemCount": 100,
-          "Reward": "/Lotus/StoreItems/Upgrades/Mods/FusionBundles/UncommonFusionBundle"
+          "ItemCount": 1,
+          "Reward": "/Lotus/StoreItems/Types/Recipes/Lens/GenericLensOstronBlueprint"
         }
       ]
     }
@@ -6435,9 +6357,9 @@
       ]
     },
     "fbst": {
-      "a": 1789315200,
-      "e": 1789322400,
-      "n": 1789344000
+      "a": 1790179200,
+      "e": 1790186400,
+      "n": 1790208000
     },
     "hqo1": {
       "mt": [
@@ -6654,6 +6576,8 @@
     "tcaz": 0,
     "tces": true,
     "tcend26": true,
-    "sfn": 555
+    "sfn": 550,
+    "QTCCFloofLimit:/Lotus/Types/Items/ShipDecos/Plushies/PlushyVoruna": 40000,
+    "QTCCFloofLimit:/Lotus/Types/Items/ShipDecos/Plushies/PlushyValkyr": 40000
   }
 }

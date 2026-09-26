@@ -13,7 +13,6 @@ use reqwest::header::LAST_MODIFIED;
 use serde::Serialize;
 use serde_json::Value;
 use serde_json::json;
-use traits::MapGet;
 use std::collections::HashMap;
 use std::path::Path;
 use std::path::PathBuf;
@@ -171,6 +170,8 @@ fn replace_lang_text(
                 trace!("{prop_value}({unique_name}) has empty {prop}");
             } else if let Some(text) = lang_holder.get(unique_name, prop) {
                 set_value(json, prop, json!(text))?;
+            }else {
+                warn!("{prop_value}({unique_name}) has no translation for {prop}");
             }
         }
     }

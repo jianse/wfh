@@ -5,7 +5,9 @@ edition = "2024"
 license.workspace = true
 
 [dependencies]
+base64.workspace = true
 binrw = "0.15.1"
+bytes = "1.12.1"
 indexmap.workspace = true
 liblzma = "0.4.7"
 lzf = "1.0.0"
