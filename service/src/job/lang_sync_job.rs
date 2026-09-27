@@ -29,7 +29,6 @@ impl Job for LangSyncJob {
         JobType::Periodic
     }
 
-
     async fn job_body(&self) -> BizResult<Option<Duration>> {
         let cache_dir = self.state.deps.cache_dir().join(RESOURCE_CACHE_DIR);
 

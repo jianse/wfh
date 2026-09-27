@@ -213,7 +213,9 @@ pub struct SyncStatsResponse {
 /// kept in sync transactionally on every insert, so the numbers cover every
 /// record and not just the current page.
 #[axum::debug_handler]
-async fn get_sync_stats(State(state): State<AppState>) -> BizResult<BizResponse<SyncStatsResponse>> {
+async fn get_sync_stats(
+    State(state): State<AppState>,
+) -> BizResult<BizResponse<SyncStatsResponse>> {
     let s = SyncRecordStats::find_by_id(1)
         .one(&state.conn)
         .await?

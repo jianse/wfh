@@ -170,7 +170,7 @@ fn replace_lang_text(
                 trace!("{prop_value}({unique_name}) has empty {prop}");
             } else if let Some(text) = lang_holder.get(unique_name, prop) {
                 set_value(json, prop, json!(text))?;
-            }else {
+            } else {
                 warn!("{prop_value}({unique_name}) has no translation for {prop}");
             }
         }

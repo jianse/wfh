@@ -296,12 +296,7 @@ impl BizError {
             Permission => StatusCode::FORBIDDEN,
             SerdeJson(_) | SerdeErrorPath(_) | Custom(_) | Multipart(_) => StatusCode::BAD_REQUEST,
             CallPeer(_) | PeerResponse(..) => StatusCode::BAD_GATEWAY,
-            Db(_)
-            | PwdHasher(_)
-            | CreateToken(_)
-            | Compress(_)
-            | IoError(_)
-            | Export(_)
+            Db(_) | PwdHasher(_) | CreateToken(_) | Compress(_) | IoError(_) | Export(_)
             | Acme(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }

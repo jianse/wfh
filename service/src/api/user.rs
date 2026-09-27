@@ -25,8 +25,8 @@ use crate::api::BizResponse;
 use crate::api::BizResult;
 use crate::api::CurrentUser;
 use crate::api::Pager;
-use crate::api::Role;
 use crate::api::RequireRoleLayer;
+use crate::api::Role;
 use entities::prelude::*;
 
 pub(crate) fn user_routes(state: AppState) -> Router<AppState> {

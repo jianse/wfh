@@ -1,7 +1,7 @@
 use crate::error::Result;
+use indexmap::IndexMap;
 use std::collections::HashMap;
 use std::path::Path;
-use indexmap::IndexMap;
 use tracing::trace;
 
 pub(crate) struct LangHolder<'a> {

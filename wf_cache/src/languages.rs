@@ -98,10 +98,6 @@ pub fn decode<R: Read + Seek>(reader: &mut R) -> CacheResult<IndexMap<String, St
             let k = format!("{}{}", s, l);
             let slice =
                 &ele.chunk.data[label.offset as usize..(label.offset + label.size as u32) as usize];
-            if label.size == 0 {
-                println!("warn {} size is 0", k);
-                // dbg!(&label);
-            }
             let v = if label.flags & 0x200 != 0 {
                 let mut reader = std::io::Cursor::new(slice);
                 let len = read_u32_dyn_le(&mut reader) as usize;

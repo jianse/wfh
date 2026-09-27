@@ -74,7 +74,9 @@ pub async fn fetch_languages<P: AsRef<Path>>(
 
     // 1. meta manifest (tiny, always fetched via origin to avoid a stale CDN copy)
     let nonce = rand::random::<u32>();
-    let meta_url = format!("{CDN_BASE}/origin/{nonce:08X}/0{META_MANIFEST}!{TYPE_MANIFEST}_{SENTINEL_HASH}");
+    let meta_url =
+        format!("{CDN_BASE}/origin/{nonce:08X}/0{META_MANIFEST}!{TYPE_MANIFEST}_{SENTINEL_HASH}");
+
     let meta = parse_manifest(&decode_shcc(&download(client, &meta_url).await?)?)?;
     let win_hash = *meta
         .get(WINDOWS_MANIFEST)

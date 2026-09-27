@@ -226,10 +226,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("wf-lang-search-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
 
-        let index = LangIndex::build(
-            &dir,
-            [("k1", "orokin reactor"), ("k2", "forma blueprint")],
-        )?;
+        let index = LangIndex::build(&dir, [("k1", "orokin reactor"), ("k2", "forma blueprint")])?;
 
         let (names, total) = index.search("reactor", 0, 10)?;
         assert_eq!(total, 1);
