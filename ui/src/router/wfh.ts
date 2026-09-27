@@ -9,6 +9,7 @@ export const VIEW_TITLES: Record<string, [string, string]> = {
   mods: ['数据库', '振幅晶体'],
   arcane: ['数据库', '赋能'],
   relics: ['数据库', '遗物'],
+  'relic-lookup': ['数据库', '遗物检索'],
   resources: ['数据库', '资源'],
   recipes: ['数据库', '配方'],
   'world-state': ['世界状态', '事件追踪'],

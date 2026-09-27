@@ -26,6 +26,7 @@ const dbItems = [
     icon: '<circle cx="12" cy="12" r="8"/><path d="M12 8l2 4-2 4-2-4z"/>'
   },
   { view: 'relics', label: '遗物', count: '5.4k', icon: '<path d="M12 3l8 5-8 5-8-5z"/><path d="M4 12l8 5 8-5M4 16l8 5 8-5"/>' },
+  { view: 'relic-lookup', label: '遗物检索', count: '', icon: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/><path d="M11 8v6M8 11h6"/>' },
   {
     view: 'resources',
     label: '资源',

@@ -52,6 +52,7 @@ declare module 'vue' {
     PotencyMod: typeof import('./src/components/mods/Potency/PotencyMod.vue')['default']
     RailjackMod: typeof import('./src/components/mods/Railjack/RailjackMod.vue')['default']
     RelicBox: typeof import('./src/components/item/RelicBox.vue')['default']
+    RelicCard: typeof import('./src/components/RelicCard.vue')['default']
     RelicTransDialog: typeof import('./src/components/dialogs/RelicTransDialog.vue')['default']
     RepDialog: typeof import('./src/components/dialogs/RepDialog.vue')['default']
     ResetPasswordDialog: typeof import('./src/components/dialogs/ResetPasswordDialog.vue')['default']

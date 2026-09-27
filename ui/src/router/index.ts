@@ -132,6 +132,7 @@ const router = createRouter({
         { path: 'mods', name: 'wfh-mods', component: wfhView('ModsView') },
         { path: 'arcane', name: 'wfh-arcane', component: wfhView('ArcaneView') },
         { path: 'relics', name: 'wfh-relics', component: wfhView('RelicsView') },
+        { path: 'relic-lookup', name: 'wfh-relic-lookup', component: wfhView('RelicLookupView') },
         { path: 'resources', name: 'wfh-resources', component: wfhView('ResourcesView') },
         { path: 'recipes', name: 'wfh-recipes', component: wfhView('RecipesView') },
         { path: 'world-state', name: 'wfh-world-state', component: wfhView('WorldStateView') },
