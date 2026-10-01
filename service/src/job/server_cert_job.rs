@@ -33,19 +33,16 @@ impl Job for ServerCertJob {
 
     async fn bootstrap_run_duration(&self) -> Duration {
         let g_settings = settings::get();
-        if let Some(tls) = &g_settings.server.tls {
-            if let Ok(file) = fs::read_to_string(&tls.cert) {
-                if let Ok(cert) = CertificateChain::from_pem(&file) {
-                    if let Ok(exp_days) = cert.days_until_expiry() {
-                        if exp_days > 0 {
-                            // refresh certs expires in 5 days
-                            let hours = (exp_days as u64 - 5) * 24;
-                            let dur = Duration::from_hours(hours);
-                            return dur;
-                        }
-                    }
-                }
-            }
+        if let Some(tls) = &g_settings.server.tls
+            && let Ok(file) = fs::read_to_string(&tls.cert)
+            && let Ok(cert) = CertificateChain::from_pem(&file)
+            && let Ok(exp_days) = cert.days_until_expiry()
+            && exp_days > 0
+        {
+            // refresh certs expires in 5 days
+            let hours = (exp_days as u64 - 5) * 24;
+            let dur = Duration::from_hours(hours);
+            return dur;
         }
 
         Duration::ZERO
@@ -102,8 +99,7 @@ impl Job for ServerCertJob {
                 let dur = if exp_days > 0 {
                     // refresh certs expires in 5 days
                     let hours = (exp_days as u64 - 5) * 24;
-                    let dur = Duration::from_hours(hours);
-                    dur
+                    Duration::from_hours(hours)
                 } else {
                     Duration::ZERO
                 };

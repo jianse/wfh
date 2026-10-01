@@ -124,14 +124,14 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
         if let Some(node) = goal.node.as_mut()
             && let Some(region) = deps.get_region(node)
         {
-            *node = region.with_plant(&deps);
+            *node = region.with_plant(deps);
         };
 
         // only exist in "GhoulEmergence"
         if let Some(victim_node) = goal.victim_node.as_mut()
             && let Some(region) = deps.get_region(victim_node)
         {
-            *victim_node = region.with_plant(&deps);
+            *victim_node = region.with_plant(deps);
         };
 
         // goal's tooltip actually is goal's desc
@@ -140,12 +140,12 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
         }
 
         if let Some(reward) = goal.reward.as_mut() {
-            translate_reward(reward, &deps)?;
+            translate_reward(reward, deps)?;
         }
 
         if let Some(irs) = goal.interim_rewards.as_mut() {
             for reward in irs.iter_mut() {
-                translate_reward(reward, &deps)?;
+                translate_reward(reward, deps)?;
             }
         }
     }
@@ -154,7 +154,7 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
     for alert in raw.alerts.iter_mut() {
         // alert.mission_info.location
         if let Some(region) = deps.get_region(&alert.mission_info.location) {
-            alert.mission_info.location = region.with_plant(&deps);
+            alert.mission_info.location = region.with_plant(deps);
         };
 
         // alert.mission_info.mission_type
@@ -165,14 +165,14 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
             *desc_text = deps.get_language(desc_text);
         }
         // translate alert.mission_info.rewards
-        translate_reward(&mut alert.mission_info.mission_reward, &deps)?;
+        translate_reward(&mut alert.mission_info.mission_reward, deps)?;
     }
 
     // ActiveMissions
     for mission in raw.active_missions.iter_mut() {
         // mission.node
         if let Some(region) = deps.get_region(&mission.node) {
-            mission.node = region.with_plant(&deps);
+            mission.node = region.with_plant(deps);
         };
 
         // mission.mission_type
@@ -183,13 +183,13 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
     for void_storm in raw.void_storms.iter_mut() {
         // void_storm.node
         if let Some(region) = deps.get_region(&void_storm.node) {
-            void_storm.node = region.with_plant(&deps);
+            void_storm.node = region.with_plant(deps);
             void_storm.mission_type = Some(deps.get_mission_type_by_tag(&region.mission_type));
         };
     }
 
     // add steel path weekly rewards
-    raw.steel_path = Some(from_time(raw.time, &deps));
+    raw.steel_path = Some(from_time(raw.time, deps));
 
     // fill daily deals
     for daily_deal in raw.daily_deals.iter_mut() {
@@ -202,7 +202,7 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
         for mission in lite_sortie.missions.iter_mut() {
             // mission.node
             if let Some(region) = deps.get_region(&mission.node) {
-                mission.node = region.with_plant(&deps);
+                mission.node = region.with_plant(deps);
             };
             mission.mission_type = deps.get_mission_type_by_tag(&mission.mission_type);
         }
@@ -213,21 +213,21 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
     // add sentient outpost info
     let tmp: serde_json::Value = serde_json::from_str(&raw.tmp)?;
     if let Some(node_num) = get_opt_u64(&tmp, "sfn")? {
-        raw.sentient_outpost = Some(SentientOutpost::new(node_num, raw.time, &deps));
+        raw.sentient_outpost = Some(SentientOutpost::new(node_num, raw.time, deps));
     }
 
     // sorties
     for sortie in raw.sorties.iter_mut() {
         for variant in sortie.variants.iter_mut() {
             if let Some(region) = deps.get_region(&variant.node) {
-                variant.node = region.with_plant(&deps);
+                variant.node = region.with_plant(deps);
             };
             variant.mission_type = deps.get_mission_type_by_tag(&variant.mission_type);
 
             // translate modifiers
             if let Some(modifier) = deps.get_sortie_modifier(&variant.modifier_type) {
-                variant.modifier_name = Some(modifier.name(&deps));
-                variant.modifier_description = Some(modifier.description(&deps));
+                variant.modifier_name = Some(modifier.name(deps));
+                variant.modifier_description = Some(modifier.description(deps));
             } else {
                 warn!("unknown modifier type: {}", variant.modifier_type);
                 variant.modifier_name = Some(variant.modifier_type.clone())
@@ -239,7 +239,7 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
     for trader in raw.void_traders.iter_mut() {
         // trader.node
         if let Some(region) = deps.get_region(&trader.node) {
-            trader.node = region.with_plant(&deps);
+            trader.node = region.with_plant(deps);
         };
 
         // translate manifest
@@ -254,7 +254,7 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
     for trader in raw.prime_vault_traders.iter_mut() {
         // trader.node
         if let Some(region) = deps.get_region(&trader.node) {
-            trader.node = region.with_plant(&deps);
+            trader.node = region.with_plant(deps);
         };
 
         for item in trader.manifest.iter_mut() {
@@ -280,14 +280,14 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
     for invasion in raw.invasions.iter_mut() {
         // invasion.node
         if let Some(region) = deps.get_region(&invasion.node) {
-            invasion.node = region.with_plant(&deps);
+            invasion.node = region.with_plant(deps);
         };
 
         if let Some(reward) = invasion.attacker_reward.as_mut() {
-            translate_reward(reward, &deps)?;
+            translate_reward(reward, deps)?;
         }
 
-        translate_reward(&mut invasion.defender_reward, &deps)?;
+        translate_reward(&mut invasion.defender_reward, deps)?;
 
         invasion.attacker_mission_info.faction =
             deps.get_faction(&invasion.attacker_mission_info.faction);
@@ -311,7 +311,7 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
                                 .cloned()
                                 .unwrap_or(c.clone()),
                         );
-                        *c = deps.the_circuit.get_warframe_name(c, &deps)
+                        *c = deps.the_circuit.get_warframe_name(c, deps)
                     }
                     exc.choices_ex = Some(t_choices);
                 }
@@ -325,7 +325,7 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
                                 .cloned()
                                 .unwrap_or(c.clone()),
                         );
-                        *c = deps.the_circuit.get_incarnon_name(c, &deps)
+                        *c = deps.the_circuit.get_incarnon_name(c, deps)
                     }
                     exc.choices_ex = Some(t_choices);
                 }
@@ -1084,6 +1084,11 @@ impl DepState {
         self.deps.read().await
     }
 
+    /// Read access to the loaded deps (the lock is held while the guard lives).
+    pub async fn read_deps(&self) -> RwLockReadGuard<'_, Deps> {
+        self.deps.read().await
+    }
+
     async fn load_deps_inner(&self, force: bool) -> BizResult<()> {
         let _guard = self.initializing.lock().await;
 
@@ -1101,31 +1106,31 @@ impl DepState {
 
         let dir = data_dir;
 
-        let languages = load_languages(&data_dir)?;
-        let factions = load_factions(&data_dir)?;
-        let mission_types = load_mission_types(&data_dir)?;
+        let languages = load_languages(data_dir)?;
+        let factions = load_factions(data_dir)?;
+        let mission_types = load_mission_types(data_dir)?;
 
-        let mut regions = load_regions(&data_dir, client).await?;
-        let regions_ex = load_regions_ex(&data_dir)?;
+        let mut regions = load_regions(data_dir, client).await?;
+        let regions_ex = load_regions_ex(data_dir)?;
         regions.extend(regions_ex);
 
-        let steel_path = load_steel_path(&data_dir)?;
+        let steel_path = load_steel_path(data_dir)?;
 
-        let sortie_bosses = load_sortie_bosses(&data_dir)?;
+        let sortie_bosses = load_sortie_bosses(data_dir)?;
 
-        let sortie_modifiers = load_sortie_modifiers(&data_dir)?;
+        let sortie_modifiers = load_sortie_modifiers(data_dir)?;
 
-        let bundles = load_bundles(&data_dir, client).await?;
+        let bundles = load_bundles(data_dir, client).await?;
 
-        let others = load_others(&data_dir)?;
+        let others = load_others(data_dir)?;
 
-        let flavour_ex = load_flavour_ex(&data_dir)?;
+        let flavour_ex = load_flavour_ex(data_dir)?;
 
-        let the_circuit = load_the_circuit(&data_dir)?;
+        let the_circuit = load_the_circuit(data_dir)?;
 
-        let conquests = load_conquests(&data_dir)?;
+        let conquests = load_conquests(data_dir)?;
 
-        let hex_calender = load_hex_calendar(&data_dir)?;
+        let hex_calender = load_hex_calendar(data_dir)?;
 
         let pe = PE::new(client, cache_dir, dir.join("wire.json"), &languages);
         let (pe_data, pe_index) = pe.fetch_transform_all().await?;
@@ -1277,6 +1282,11 @@ pub struct Deps {
 }
 
 impl Deps {
+    /// The processed public export data (`category -> value`).
+    pub fn public_exports(&self) -> &PublicExports {
+        &self.pe_data
+    }
+
     /// Get a language translation, return the key if no translation is found
     pub fn get_language(&self, key: &str) -> String {
         self.languages.get(key).cloned().unwrap_or_else(|| {

@@ -102,7 +102,7 @@ pub fn decode<R: Read + Seek>(reader: &mut R) -> CacheResult<IndexMap<String, St
                 let mut reader = std::io::Cursor::new(slice);
                 let len = read_u32_dyn_le(&mut reader) as usize;
 
-                let mut buf = vec![0_u8; len as usize];
+                let mut buf = vec![0_u8; len];
                 let mut r = zstd::Decoder::with_prepared_dictionary(&mut reader, &dd)?;
                 r.set_parameter(zstd::zstd_safe::DParameter::Format(
                     zstd::zstd_safe::FrameFormat::Magicless,

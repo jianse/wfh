@@ -83,12 +83,11 @@ pub async fn fetch_languages<P: AsRef<Path>>(
         .ok_or_else(|| CacheErr::InvalidIndex(WINDOWS_MANIFEST.to_owned()))?;
 
     // 2. reuse the cached Languages.bin when the Windows manifest is unchanged
-    if lang_file.exists() {
-        if let Ok(cached) = std::fs::read(&win_hash_file) {
-            if cached.as_slice() == win_hash.as_slice() {
-                return decode_lang_file(&lang_file);
-            }
-        }
+    if lang_file.exists()
+        && let Ok(cached) = std::fs::read(&win_hash_file)
+        && cached.as_slice() == win_hash.as_slice()
+    {
+        return decode_lang_file(&lang_file);
     }
 
     // 3. Windows manifest -> `/Languages.bin` hash
@@ -142,7 +141,7 @@ fn decode_shcc(raw: &[u8]) -> CacheResult<Vec<u8>> {
         owned.as_slice()
     };
 
-    let shcc = SHCC::read_le(&mut Cursor::new(data))?;
+    let shcc = Shcc::read_le(&mut Cursor::new(data))?;
     decode_chunk(&shcc.h)
 }
 
@@ -235,7 +234,7 @@ fn parse_manifest(h: &[u8]) -> CacheResult<HashMap<String, [u8; 16]>> {
 #[binrw::binrw]
 #[derive(Debug)]
 #[br(magic = b"SHCC")]
-struct SHCC {
+struct Shcc {
     /// version marker (`0x1f`)
     num: u32,
 

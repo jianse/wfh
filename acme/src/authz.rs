@@ -4,11 +4,11 @@ use crate::order::Identifier;
 
 #[derive(Debug, Deserialize)]
 pub struct Authz {
-    identifier: Identifier,
-    status: String,
-    expires: Option<String>,
-    pub(crate) challenges: Vec<Challenge>,
-    wildcard: Option<bool>,
+    pub identifier: Identifier,
+    pub status: String,
+    pub expires: Option<String>,
+    pub challenges: Vec<Challenge>,
+    pub wildcard: Option<bool>,
 }
 
 // #[derive(Debug, Deserialize, Clone)]

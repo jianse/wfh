@@ -14,7 +14,7 @@ use binrw::io::BufReader;
 #[derive(Debug, BinRead)]
 #[br(little, magic = b"\x4e\xc6\x67\x18")]
 struct Toc {
-    version: u32,
+    _version: u32,
 
     #[br(parse_with = until_eof)]
     entries: Vec<RawTocEntry>,
@@ -65,12 +65,12 @@ impl Display for RawTocEntry {
 
 #[derive(Debug)]
 pub struct DirNode {
-    name: String,
-    parent: Option<Arc<RwLock<DirNode>>>,
+    pub name: String,
+    pub parent: Option<Arc<RwLock<DirNode>>>,
     pub dirs: Vec<Arc<RwLock<DirNode>>>,
     pub files: Vec<Arc<RwLock<FileNode>>>,
-    dups: Vec<Arc<RwLock<FileNode>>>,
-    index: usize,
+    pub dups: Vec<Arc<RwLock<FileNode>>>,
+    pub index: usize,
 }
 
 impl DirNode {
@@ -121,7 +121,7 @@ pub struct DirTree {
     toc_path: PathBuf,
     dirs: Vec<Arc<RwLock<DirNode>>>,
     pub(crate) files: Vec<Arc<RwLock<FileNode>>>,
-    dups: Vec<Arc<RwLock<FileNode>>>,
+    _dups: Vec<Arc<RwLock<FileNode>>>,
     // any tree walk shoud start from root
     pub root: Arc<RwLock<DirNode>>,
     has_read: bool,
@@ -143,7 +143,7 @@ impl DirTree {
             root: root.clone(),
             dirs: vec![root],
             files: Vec::new(),
-            dups: Vec::new(),
+            _dups: Vec::new(),
             has_read: false,
             dups_count: -1,
         }
@@ -162,9 +162,9 @@ impl DirTree {
                         .find(|d| d.read().unwrap().name == part)
                         .cloned()
                 };
-                match find {
-                    Some(d) => current = d,
-                    None => return None,
+                {
+                    let d = find?;
+                    current = d
                 }
             }
 

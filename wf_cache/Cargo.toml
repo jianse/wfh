@@ -6,25 +6,23 @@ license.workspace = true
 
 [dependencies]
 base64.workspace = true
-binrw = "0.15.1"
-bytes = "1.12.1"
+binrw.workspace = true
+bytes.workspace = true
 indexmap.workspace = true
-liblzma = "0.4.7"
-lzf = "1.0.0"
-oodle-sys = "0.2.0"
+liblzma.workspace = true
+lzf.workspace = true
+oodle-sys.workspace = true
 rand.workspace = true
 reqwest.workspace = true
 thiserror.workspace = true
-zstd = { version = "0.13.3", features = ["experimental"] }
+zstd = { workspace = true, features = ["experimental"] }
 
 [dev-dependencies]
 eyre.workspace = true
-get-size2 = { version = "0.10.1", features = ["derive"] }
+get-size2 = { workspace = true,features = ["derive"] }
 hex.workspace = true
 indexmap = { workspace = true, features = ["serde"] }
 md5.workspace = true
-# lzma-rs = "0.3.0"
-# lzma-rust2 = "0.16.4"
 reqwest.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true, features = ["indexmap"] }

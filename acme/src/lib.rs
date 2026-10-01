@@ -18,7 +18,7 @@ use jsonwebtoken::Header;
 use jsonwebtoken::jwk::Jwk;
 use jsonwebtoken::jwk::ThumbprintHash;
 use p256::ecdsa::DerSignature;
-use p256::elliptic_curve::rand_core::OsRng;
+use p256::elliptic_curve::Generate;
 use p256::elliptic_curve::zeroize::Zeroizing;
 use p256::pkcs8::DecodePrivateKey;
 use p256::pkcs8::EncodePrivateKey;
@@ -67,11 +67,11 @@ pub use crate::order::NewOrderRes;
 pub use crate::order::OrderRes;
 pub use crate::order::OrderStatus;
 
-mod account;
-mod authz;
-mod error;
+pub mod account;
+pub mod authz;
+pub mod error;
 mod jws;
-mod order;
+pub mod order;
 
 #[derive(Debug, Deserialize)]
 pub struct Directory {
@@ -144,7 +144,7 @@ impl LocalAccount {
     pub fn jwk_thumbprint(&self) -> AcmeResult<String> {
         let ek = EncodingKey::from_ec_pem(self.key.as_bytes())?;
         let jwk = Jwk::from_encoding_key(&ek, Algorithm::ES256)?;
-        let thumbprint = jwk.thumbprint(ThumbprintHash::SHA256);
+        let thumbprint = jwk.thumbprint(ThumbprintHash::SHA256)?;
         Ok(thumbprint)
     }
 
@@ -288,7 +288,7 @@ impl AcmeClientBuilder {
             let file = std::fs::File::open(config_file)?;
             let rdr = std::io::BufReader::new(file);
             let config: Vec<ConfigModel> = serde_json::from_reader(rdr)?;
-            let config = LocalConfig {
+            LocalConfig {
                 accounts: config
                     .into_iter()
                     .map(|m| {
@@ -305,8 +305,7 @@ impl AcmeClientBuilder {
                         )
                     })
                     .collect(),
-            };
-            config
+            }
         };
 
         let directory = Directory::fetch(&client, &dir_url).await?;
@@ -533,8 +532,7 @@ impl AcmeClient {
     }
 
     pub fn generate_key() -> AcmeResult<Zeroizing<String>> {
-        let mut rng = OsRng;
-        let key = p256::SecretKey::random(&mut rng);
+        let key = p256::SecretKey::generate();
         Ok(key.to_pkcs8_pem(LineEnding::default())?)
     }
 
@@ -931,7 +929,7 @@ impl CertificateChain {
     pub fn certificate_expiry(&self) -> AcmeResult<DateTime<Utc>> {
         let cert = &self.certs[0];
 
-        let not_after = cert.tbs_certificate.validity.not_after;
+        let not_after = cert.tbs_certificate().validity().not_after;
         let asn1_time = not_after.to_system_time();
         Ok(DateTime::from(asn1_time))
     }
@@ -1022,8 +1020,7 @@ fn get_header_str<K: AsHeaderName + Display + Clone>(
 }
 
 pub fn gen_p256_key() -> p256::SecretKey {
-    let mut rng = OsRng;
-    p256::SecretKey::random(&mut rng)
+    p256::SecretKey::generate()
 }
 
 /// Converts a P-256 secret key to PKCS#8 PEM format
@@ -1037,7 +1034,7 @@ pub fn make_csr(key: &p256::SecretKey, domains: &[&str]) -> AcmeResult<CertReq> 
     let subject = Name::from_str(&format!("CN={}", primary_domain))?;
 
     let req_signer = p256::ecdsa::SigningKey::from(key);
-    let mut builder = RequestBuilder::new(subject, &req_signer)?;
+    let mut builder = RequestBuilder::new(subject)?;
 
     let sans: AcmeResult<Vec<GeneralName>> = domains
         .iter()
@@ -1046,7 +1043,7 @@ pub fn make_csr(key: &p256::SecretKey, domains: &[&str]) -> AcmeResult<CertReq> 
 
     builder.add_extension(&SubjectAltName(sans?))?;
 
-    let cert_req = builder.build::<DerSignature>()?;
+    let cert_req = builder.build::<_, DerSignature>(&req_signer)?;
     Ok(cert_req)
 }
 
@@ -1212,7 +1209,7 @@ mod tests {
             .map_err(|_| std::io::Error::new(std::io::ErrorKind::Other, "send ready failed"))?;
         axum::serve(listener, app)
             .with_graceful_shutdown(sig(rx))
-            .await?;
+            .await;
         Ok(())
     }
 

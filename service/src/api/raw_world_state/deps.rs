@@ -321,7 +321,9 @@ async fn add_new_sortie_modifier(
 
 /// force reload the dependencies to parse the raw world state
 async fn force_reload_deps(State(state): State<AppState>) -> BizResult<()> {
-    state.deps.force_load_deps().await
+    state.deps.force_load_deps().await?;
+    crate::data::publish_frontend_data(&state).await?;
+    Ok(())
 }
 
 /// remove sortie modifier

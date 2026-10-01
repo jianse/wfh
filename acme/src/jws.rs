@@ -27,10 +27,7 @@ pub fn create_jws<T: Serialize>(
     }
 
     header.url = Some(url.to_string());
-
-    let mut extras = std::collections::HashMap::new();
-    extras.insert("nonce".to_string(), nonce.to_owned());
-    header.extras = extras;
+    header.nonce = Some(nonce.to_owned());
 
     let jws = jsonwebtoken::jws::encode(&header, payload, key)?;
     Ok(jws)

@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use jsonwebtoken::Algorithm;
 use jsonwebtoken::EncodingKey;
 use jsonwebtoken::Header;
@@ -55,9 +53,7 @@ pub async fn new_account(
     key: &EncodingKey,
 ) -> AcmeResult<NewAccountRes> {
     let mut header = Header::new(Algorithm::ES256);
-    let mut extras = HashMap::new();
-    extras.insert("nonce".to_string(), nonce.to_owned());
-    header.extras = extras;
+    header.nonce = Some(nonce.to_owned());
     header.url = Some(url.to_owned());
     let jwk = Jwk::from_encoding_key(key, Algorithm::ES256)?;
     header.jwk = Some(jwk);
@@ -106,7 +102,7 @@ mod tests {
     use std::fs::create_dir_all;
 
     use jsonwebtoken::EncodingKey;
-    use p256::elliptic_curve::rand_core::OsRng;
+    use p256::elliptic_curve::Generate;
     use p256::pkcs8::EncodePrivateKey;
     use p256::pkcs8::LineEnding;
     use tracing::debug;
@@ -135,8 +131,7 @@ mod tests {
 
     #[test]
     fn jwk_gen_test() -> AcmeResult<()> {
-        let mut rng = OsRng;
-        let key = p256::SecretKey::random(&mut rng);
+        let key = p256::SecretKey::generate();
         let pk = key.public_key();
 
         create_dir_all("certs")?;
