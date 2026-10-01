@@ -23,6 +23,9 @@ pub enum Error {
 
     #[error(transparent)]
     Join(#[from] tokio::task::JoinError),
+
+    #[error(transparent)]
+    Publish(#[from] publish::PublishError),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

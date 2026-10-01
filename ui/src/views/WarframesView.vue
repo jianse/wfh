@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useCatalogStore } from '@/stores/catalog'
 import { useUiStore } from '@/stores/ui'
-import { WF_CAT_LABEL, WF_CAT_TOTAL } from '@/lib/utils'
+import { WF_CAT_LABEL, wfCatTotals } from '@/lib/utils'
 import { useOWarframes } from '@/util/localDB'
 import WarframeDetailModal from '@/components/WarframeDetailModal.vue'
 import { useI18n } from 'vue-i18n'
@@ -14,10 +14,10 @@ const ui = useUiStore()
 const { t } = useI18n()
 
 const TABS = [
-  { cat: 'all', label: '全部', count: '125' },
-  { cat: 'Suits', label: '战甲', count: '117' },
-  { cat: 'SpaceSuits', label: '曲翼', count: '5' },
-  { cat: 'MechSuits', label: '殁世机甲', count: '2' },
+  { cat: 'all', label: '全部' },
+  { cat: 'Suits', label: '战甲' },
+  { cat: 'SpaceSuits', label: '曲翼' },
+  { cat: 'MechSuits', label: '殁世机甲' },
 ]
 
 const SORTS = [
@@ -46,7 +46,9 @@ const list = computed(() => {
   return out
 })
 
-const totalCount = computed(() => WF_CAT_TOTAL[catalog.wfCat] ?? WARFRAMES.value.length)
+const catTotals = computed(() => wfCatTotals(WARFRAMES.value))
+
+const totalCount = computed(() => catTotals.value[catalog.wfCat] ?? WARFRAMES.value.length)
 </script>
 
 <template>
@@ -67,14 +69,13 @@ const totalCount = computed(() => WF_CAT_TOTAL[catalog.wfCat] ?? WARFRAMES.value
         :aria-selected="catalog.wfCat === t.cat ? 'true' : 'false'"
         @click="catalog.setWarframeCat(t.cat)"
       >
-        {{ t.label }}<span class="tab-count">{{ t.count }}</span>
+        {{ t.label }}<span class="tab-count">{{ catTotals[t.cat] }}</span>
       </button>
     </div>
 
     <div class="page-tools">
-      <input
+      <clearable-input
         v-model="catalog.wfQuery"
-        class="input"
         id="wf-search"
         type="text"
         placeholder="搜索战甲、曲翼或殁世机甲…"
@@ -94,13 +95,13 @@ const totalCount = computed(() => WF_CAT_TOTAL[catalog.wfCat] ?? WARFRAMES.value
         :data-wf="w.name"
         @click="ui.openDialog(WarframeDetailModal, { warframe: w })"
       >
-        <wf-pep-img
+        <img
           class="wf-portrait"
           :alt="t(w.name)"
           width="512"
           height="512"
           loading="lazy"
-          :unique-name="w.icon"
+          :src="`https://content.warframe.com/PublicExport${w.textureLocation}`"
         />
         <!-- <img class="wf-portrait" :src="w.img" :alt="w.name" width="512" height="512" loading="lazy" /> -->
         <div class="wf-body">

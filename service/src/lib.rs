@@ -1,6 +1,7 @@
 mod api;
 
 mod common;
+mod data;
 mod entities;
 pub mod error;
 mod job;
@@ -29,12 +30,14 @@ use http::uri::Scheme;
 use logging::init_logger;
 use migration::Migrator;
 use migration::MigratorTrait;
+use publish::DataPublisher;
 use sea_orm::ConnectOptions;
 use sea_orm::Database;
 use sea_orm::DatabaseConnection;
 use settings::TlsSettings;
 use std::collections::HashMap;
 use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::net::TcpListener;
@@ -58,11 +61,36 @@ struct AppStateRaw {
     ua_extractor: UaExtractor,
     acme_token: Arc<RwLock<HashMap<String, String>>>,
     deps: DepState,
+    /// publishes the generated frontend data set
+    data_publisher: Arc<dyn DataPublisher>,
+    /// local directory the data set is served from (`/data/...`), if any
+    data_dir: Option<PathBuf>,
+    /// shared resolver used to hot-reload the TLS certificate after renewal
+    tls_resolver: std::sync::OnceLock<Arc<tls::CertResolver>>,
 }
 
 impl AppStateRaw {
     pub async fn set_acme_token(&self, key: String, value: String) {
         self.acme_token.write().await.insert(key, value);
+    }
+
+    pub fn set_tls_resolver(&self, resolver: Arc<tls::CertResolver>) {
+        let _ = self.tls_resolver.set(resolver);
+    }
+
+    /// Swap the in-memory TLS certificate/key pair with the files on disk.
+    ///
+    /// No-op when the TLS resolver has not been installed yet (e.g. while
+    /// generating the very first certificate before the server starts).
+    pub fn reload_tls_cert(
+        &self,
+        key: impl AsRef<std::path::Path>,
+        cert: impl AsRef<std::path::Path>,
+    ) -> std::io::Result<()> {
+        if let Some(resolver) = self.tls_resolver.get() {
+            resolver.reload(key, cert)?;
+        }
+        Ok(())
     }
 
     pub async fn get_acme_token(&self, key: &str) -> Option<String> {
@@ -129,12 +157,42 @@ pub async fn serve() -> Result<()> {
         .client(http_client.clone())
         .build();
 
+    let (data_publisher, data_dir): (Arc<dyn DataPublisher>, Option<PathBuf>) = match &settings.data
+    {
+        settings::DataSettings::Local { dir } => (
+            Arc::new(publish::LocalPublisher::new(dir)),
+            Some(dir.clone()),
+        ),
+        settings::DataSettings::Dev { dir } => {
+            (Arc::new(publish::DevPublisher::new(dir)), Some(dir.clone()))
+        }
+        settings::DataSettings::Oss {
+            root,
+            endpoint,
+            bucket,
+            access_key_id,
+            access_key_secret,
+        } => {
+            let publisher = publish::OssPublisher::new(
+                endpoint,
+                bucket,
+                access_key_id,
+                access_key_secret,
+                root,
+            )?;
+            (Arc::new(publisher), None)
+        }
+    };
+
     let state = Arc::new(AppStateRaw {
         conn,
         http_client,
         ua_extractor,
         acme_token: Arc::new(RwLock::new(HashMap::new())),
         deps,
+        data_publisher,
+        data_dir,
+        tls_resolver: std::sync::OnceLock::new(),
     });
     let (tx, rx) = broadcast::channel::<()>(10);
     let rx2 = tx.subscribe();
@@ -146,13 +204,17 @@ pub async fn serve() -> Result<()> {
     let job = JobRegistry::new(state.clone(), shutdown_signal(tx.subscribe()));
     tokio::task::spawn(job.start());
 
-    // load public export on startup
+    // load public export on startup, then publish the frontend data set
     tokio::spawn({
         let state = state.clone();
         async move {
-            let res = state.deps.load_deps().await;
-            if let Err(err) = res {
-                error!("failed to load dependencies: {}", err);
+            match state.deps.load_deps().await {
+                Ok(()) => {
+                    if let Err(err) = data::publish_frontend_data(&state).await {
+                        error!("failed to publish frontend data: {}", err);
+                    }
+                }
+                Err(err) => error!("failed to load dependencies: {}", err),
             }
         }
     });
@@ -191,7 +253,9 @@ pub async fn serve() -> Result<()> {
                 let job = ServerCertJob::new(state.clone());
                 job.job_body().await?;
             }
-            let rustls_config = tls::rustls_server_config(&tls_opt.key, &tls_opt.cert);
+            let tls_resolver = tls::CertResolver::load(&tls_opt.key, &tls_opt.cert)?;
+            state.set_tls_resolver(tls_resolver.clone());
+            let rustls_config = tls::rustls_server_config_with_resolver(tls_resolver);
             let tls_acceptor = TlsAcceptor::from(rustls_config);
             let bind = (settings.server.addr.to_owned(), tls_opt.port);
             let tcp_listener = TcpListener::bind(bind).await?;
@@ -265,6 +329,7 @@ fn app_router(state: AppState) -> Router {
                 any(api::acme_handler),
             )
             .nest("/api", api::api_routes(state.clone()))
+            .nest("/data", data::data_routes())
             .with_state(state),
     );
 

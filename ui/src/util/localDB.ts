@@ -487,6 +487,17 @@ export async function count_in_db(category: StoreName) {
   return await db[category].count()
 }
 
+/** 各数据库分类的实时记录数（Dexie liveQuery，同步后自动更新）。 */
+export const useOCounts = () =>
+  useObservable(
+    liveQuery(async () => {
+      const counts = {} as Record<StoreName, number>
+      for (const store of RESOURCES_INCLUDED) counts[store] = await db[store].count()
+      return counts
+    }) as unknown as Observable<Record<StoreName, number>>,
+    { initialValue: {} as Record<StoreName, number> },
+  )
+
 export const useOManifest = () =>
   useObservable(liveQuery(() => db.Manifest.toArray()) as unknown as Observable<Manifest[]>, {
     initialValue: [],

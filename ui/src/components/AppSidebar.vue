@@ -2,39 +2,60 @@
 import { computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { wfhName } from '@/router/wfh'
+import { fmt } from '@/lib/utils'
+import { useOCounts, type StoreName } from '@/util/localDB'
 
 const auth = useAuthStore()
 
-const dbItems = [
+const counts = useOCounts()
+
+interface DbNavItem {
+  view: string
+  label: string
+  icon: string
+  /** 对应的本地数据库分类；不设置则不显示数量 */
+  store?: StoreName
+}
+
+const DB_NAV: DbNavItem[] = [
   {
     view: 'warframes',
     label: '战甲',
-    count: '125',
+    store: 'Warframes',
     icon: '<path d="M12 3a4 4 0 0 0-4 4v2H6a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h1v4h10v-4h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-2V7a4 4 0 0 0-4-4z"/>'
   },
-  { view: 'weapons', label: '武器', count: '952', icon: '<path d="M4 20L16 8l-4-4L4 12zM16 8l4 4"/>' },
+  { view: 'weapons', label: '武器', store: 'Weapons', icon: '<path d="M4 20L16 8l-4-4L4 12zM16 8l4 4"/>' },
   {
     view: 'mods',
     label: '振幅晶体',
-    count: '1.8k',
+    store: 'Upgrades',
     icon: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 9v12"/>'
   },
   {
     view: 'arcane',
     label: '赋能',
-    count: '168',
+    store: 'Arcane',
     icon: '<circle cx="12" cy="12" r="8"/><path d="M12 8l2 4-2 4-2-4z"/>'
   },
-  { view: 'relics', label: '遗物', count: '5.4k', icon: '<path d="M12 3l8 5-8 5-8-5z"/><path d="M4 12l8 5 8-5M4 16l8 5 8-5"/>' },
-  { view: 'relic-lookup', label: '遗物检索', count: '', icon: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/><path d="M11 8v6M8 11h6"/>' },
+  { view: 'relics', label: '遗物', store: 'Relics', icon: '<path d="M12 3l8 5-8 5-8-5z"/><path d="M4 12l8 5 8-5M4 16l8 5 8-5"/>' },
+  { view: 'relic-lookup', label: '遗物检索', icon: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/><path d="M11 8v6M8 11h6"/>' },
   {
     view: 'resources',
     label: '资源',
-    count: '3.5k',
+    store: 'Resources',
     icon: '<path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7z"/>'
   },
-  { view: 'recipes', label: '配方', count: '1.9k', icon: '<path d="M4 7h16M7 7v12h10V7M9 7V4h6v3"/>' }
+  { view: 'recipes', label: '配方', store: 'Recipes', icon: '<path d="M4 7h16M7 7v12h10V7M9 7V4h6v3"/>' }
 ]
+
+const dbItems = computed(() =>
+  DB_NAV.map((item) => ({
+    view: item.view,
+    label: item.label,
+    icon: item.icon,
+    count: item.store ? fmt(counts.value[item.store]) : ''
+  }))
+)
 
 const systemItems = [
   {

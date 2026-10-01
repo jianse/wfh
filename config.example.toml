@@ -62,3 +62,29 @@ max_retries = 5
 [job.overrides.wg_world_state]
 interval_secs = 120
 enabled = false
+
+# frontend data publishing
+#
+# When `[data]` is omitted the publisher is derived from `[ui]`:
+#   ui.source = "local" -> "dev"   (write to ui/public/data)
+#   ui.source = "embed" -> "local" (backend serves /data/...)
+#   ui.source = "none"  -> "local"
+#
+# "local": write to `dir`, served by the backend at /data/...
+# [data]
+# publisher = "local"
+# dir = "frontend_data"
+
+# "dev": write to the Vite public dir, served by the dev server at /data/...
+# [data]
+# publisher = "dev"
+# dir = "ui/public/data"
+
+# "oss": upload to an Aliyun OSS bucket (the frontend must set VITE_DATA_BASEURL)
+# [data]
+# publisher = "oss"
+# root = "data"
+# endpoint = "https://oss-cn-hongkong.aliyuncs.com"
+# bucket = "wfh-site"
+# access_key_id = "***"
+# access_key_secret = "***"

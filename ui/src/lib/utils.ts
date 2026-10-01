@@ -44,9 +44,19 @@ export const WF_CAT_LABEL: Record<string, string> = {
   SpaceSuits: '曲翼',
   MechSuits: '殁世机甲',
 }
-export const WF_CAT_TOTAL: Record<string, number> = {
-  all: 125,
-  Suits: 117,
-  SpaceSuits: 5,
-  MechSuits: 2,
+/** 战甲分类汇总：按真实（本地数据库）数据的 productCategory 统计各分类数量。 */
+export function wfCatTotals(
+  items: readonly { productCategory?: string }[],
+): Record<string, number> {
+  const totals: Record<string, number> = {
+    all: items.length,
+    Suits: 0,
+    SpaceSuits: 0,
+    MechSuits: 0,
+  }
+  for (const item of items) {
+    const cat = item.productCategory
+    if (cat != null && cat in totals) totals[cat] += 1
+  }
+  return totals
 }

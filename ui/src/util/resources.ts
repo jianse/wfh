@@ -16,15 +16,16 @@ import { chunk } from 'lodash'
 /**
  * 类别到数据源的映射配置
  * 定义哪些类别从哪个数据源同步
+ *
+ * 除了少数不在 public export 中的类别（Rewards/Bounties/Images）外，
+ * 其它存在于 public export 中的数据全部从 public export（后端 /data）同步。
  */
 const CATEGORY_SOURCE_MAP: Record<string, 'local' | 'wfpep'> = {
-  // 从 wfpep 同步的类别
+  // 仅这些类别不在 public export 中，仍从 wfpep 同步
   Rewards: 'wfpep',
   Bounties: 'wfpep',
-  FusionBundles: 'wfpep',
-  Warframes: 'wfpep',
   Images: 'wfpep',
-  // 其他类别默认从 local 同步
+  // 其余类别（含 Warframes / FusionBundles）都使用 public export
 }
 
 /**
@@ -37,11 +38,17 @@ function get_category_source(category: string): 'local' | 'wfpep' {
 }
 
 /**
+ * Base URL of the data set. Defaults to the same-origin `/data` served by the
+ * backend; for OSS deployments point it at the OSS/CDN data path.
+ */
+const DATA_BASE: string = import.meta.env.VITE_DATA_BASEURL || '/data'
+
+/**
  * 加载本地资源索引
  * @returns resource index
  */
 export async function load_index() {
-  const resp = await fetch('/data/index.txt')
+  const resp = await fetch(`${DATA_BASE}/index.txt`)
   const index = await resp.text()
   return index
 }
@@ -50,7 +57,7 @@ export async function load_index() {
  * 从本地服务器加载资源
  */
 async function load_resource(key: string): Promise<Array<object>> {
-  const resp = await fetch(`/data/${key}`)
+  const resp = await fetch(`${DATA_BASE}/${key}`)
   const root = await resp.json()
   const category = get_category(key)
   if (category == 'Manifest') {
@@ -118,13 +125,13 @@ async function sync_to_local_db(category: StoreName, data: Array<object>, source
   store.markCategoryDone(category)
   await debug_sleep(1000)
 }
-const BASE_URL = 'https://cdn.jsdelivr.net/gh/calamity-inc/warframe-public-export-plus@senpai/'
+export const WFPEP_BASE_URL = 'https://cdn.jsdelivr.net/gh/calamity-inc/warframe-public-export-plus@senpai/'
 
 /**
  * 从 warframe-public-export-plus (jsdelivr) 同步单个文件
  */
 async function sync_from_wfpep(filename: string, force = false) {
-  const url = `${BASE_URL}${filename}`
+  const url = `${WFPEP_BASE_URL}${filename}`
   const category = get_category(filename)
 
   const resp = await fetch(url)
@@ -181,14 +188,12 @@ export async function sync_category(category: StoreName) {
     await sync_from_wfpep(filename, true)
   } else {
     const index = await load_index()
-    if (index) {
-      const url = index.split(/\r?\n/g).find((i) => i.includes(category))
-      if (!url) {
-        console.warn('category not found in index:', category)
-        return
-      }
-      await sync_from_local(url, category)
+    const entry = parse_index(index).find((e) => e.category === category)
+    if (!entry) {
+      console.warn('category not found in index:', category)
+      return
     }
+    await sync_from_local(entry.file, category)
   }
 }
 
@@ -234,14 +239,14 @@ export async function sync_all(force: boolean = false) {
       const needsUpdate = index !== local_index
 
       if (needsUpdate || force) {
-        const upd_list = force
-          ? index.split(/\r?\n/g).filter((i) => i.trim())
-          : to_be_update_items(local_index, index)
+        const upd_lines = force
+          ? index
+          : to_be_update_items(local_index, index).join('\n')
 
-        const jobs = upd_list
-          .map((i) => ({ url: i, category: get_category(i) as StoreName }))
+        const jobs = parse_index(upd_lines)
+          .map((e) => ({ url: e.file, category: e.category as StoreName }))
           .filter(({ category }) => localCategories.includes(category))
-          .map((i) => sync_from_local(i.url, i.category))
+          .map((e) => sync_from_local(e.url, e.category))
 
         await Promise.all(jobs)
         await save_index(index)
@@ -277,24 +282,42 @@ export async function force_sync_one(category: string) {
 
     if (source === 'wfpep') {
       // 清除 etag 强制重新下载
-      const url = `${BASE_URL}Export${category}.json`
+      const url = `${WFPEP_BASE_URL}Export${category}.json`
       await db.wfPepEtag.delete(url)
       await sync_from_wfpep(`Export${category}.json`)
     } else {
       // 从本地服务器强制同步
       const index = await load_index()
-      if (index) {
-        const url = index.split(/\r?\n/g).find((i) => i.includes(category))
-        if (!url) {
-          console.warn('category not found in index:', category)
-          return
-        }
-        await sync_from_local(url, category as StoreName)
+      const entry = parse_index(index).find((e) => e.category === category)
+      if (!entry) {
+        console.warn('category not found in index:', category)
+        return
       }
+      await sync_from_local(entry.file, category as StoreName)
     }
   } finally {
     inprogress = false
   }
+}
+
+export interface IndexEntry {
+  file: string
+  category: string
+  version: string
+}
+
+/** 解析 index.txt：每行 `file[\tversion]` */
+export function parse_index(index: string): IndexEntry[] {
+  return index
+    .split(/\r?\n/g)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+    .map((line) => {
+      const tab = line.indexOf('\t')
+      const file = tab >= 0 ? line.slice(0, tab) : line
+      const version = tab >= 0 ? line.slice(tab + 1) : ''
+      return { file, category: get_category(file), version }
+    })
 }
 
 function get_category(name: string): string {

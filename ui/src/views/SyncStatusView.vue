@@ -11,9 +11,11 @@ import {
   count_in_db,
   get_last_update_time,
   clear,
+  current_index,
+  db,
   type StoreName
 } from '@/util/localDB'
-import { sync_all, force_sync_one } from '@/util/resources'
+import { sync_all, force_sync_one, load_index, parse_index, WFPEP_BASE_URL } from '@/util/resources'
 
 const UI = useUiStore()
 const syncStore = useSyncStore()
@@ -32,7 +34,7 @@ const CAT_LABEL: Record<string, string> = {
   FusionBundles: '融合包',
   Images: '图片'
 }
-const WFPEP = new Set(['Rewards', 'Bounties', 'FusionBundles', 'Warframes', 'Images'])
+const WFPEP = new Set(['Rewards', 'Bounties', 'Images'])
 
 const SYNCD_SOURCE: Record<string, string> = { export: '官方导出', api: '上游接口' }
 const SYNCD_STATUS: Record<string, string> = {
@@ -49,6 +51,36 @@ interface DbStat {
 }
 
 const dbStats = ref<Record<string, DbStat>>({})
+const upstreamVersions = ref<Record<string, string>>({})
+const localVersions = ref<Record<string, string>>({})
+
+/** 从 index.txt 读取上游版本，从本地已保存的 index 读取本地版本 */
+async function refreshVersions() {
+  const [index, localIndex] = await Promise.all([load_index().catch(() => ''), current_index()])
+
+  const upstream: Record<string, string> = {}
+  for (const e of parse_index(index)) {
+    if (e.version) upstream[e.category] = e.version
+  }
+
+  const local: Record<string, string> = {}
+  for (const e of parse_index(localIndex ?? '')) {
+    if (e.version) local[e.category] = e.version
+  }
+
+  // wfpep 类别：本地/上游都用已存储的 ETag
+  for (const cat of WFPEP) {
+    const etag = (await db.wfPepEtag.get(`${WFPEP_BASE_URL}Export${cat}.json`))?.etag
+    if (etag) {
+      const v = etag.replace(/^W\//, '').replace(/"/g, '')
+      upstream[cat] = v
+      local[cat] = v
+    }
+  }
+
+  upstreamVersions.value = upstream
+  localVersions.value = local
+}
 const page = ref(1)
 const size = ref(10)
 const q = ref('')
@@ -70,6 +102,7 @@ async function refreshStats() {
     }
   }
   dbStats.value = out
+  await refreshVersions()
 }
 
 const modules = computed<SyncModuleRow[]>(() =>
@@ -89,8 +122,8 @@ const modules = computed<SyncModuleRow[]>(() =>
       status,
       pending: 0,
       note: status === 'synced' ? '本地缓存与上游导出一致。' : '尚未同步，点击同步以拉取数据。',
-      localVer: s.lastSync ? fmtTime(s.lastSync) : '—',
-      upstreamVer: '—',
+      localVer: upstreamText(localVersions.value[c]),
+      upstreamVer: upstreamText(upstreamVersions.value[c]),
       lastSync: s.lastSync
     }
   })
@@ -139,6 +172,13 @@ function syncdRel(ts: number | null | undefined): string {
 
 function badgeCls(st: string): string {
   return st === 'synced' ? 'ok' : st === 'failed' ? 'bad' : st === 'outdated' ? 'warn' : st === 'syncing' ? 'syncing' : ''
+}
+
+/** 上游版本展示：日期可解析则格式化，否则原样显示（如 ETag）。 */
+function upstreamText(v: string | undefined): string {
+  if (!v) return '—'
+  const t = Date.parse(v)
+  return Number.isNaN(t) ? v : fmtTime(t)
 }
 
 function updateChecked() {

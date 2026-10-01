@@ -4,11 +4,20 @@ mod lang;
 
 use crate::error::ExportError;
 pub use crate::json_ops::*;
-use crate::lang::LangHolder;
+pub use crate::lang::LangHolder;
+pub use crate::lang::ReplaceFailure;
+pub use crate::lang::ReplaceFailureReason;
+pub use crate::lang::ReplaceReport;
+pub use crate::lang::WireMap;
+pub use crate::lang::load_wire_map;
+pub use crate::lang::replace_all;
+pub use crate::lang::replace_with_internal_keys;
 use async_compression::tokio::bufread::LzmaDecoder;
 use error::Result;
 use indexmap::IndexMap;
 use reqwest::Client;
+use reqwest::StatusCode;
+use reqwest::header::IF_MODIFIED_SINCE;
 use reqwest::header::LAST_MODIFIED;
 use serde::Serialize;
 use serde_json::Value;
@@ -22,8 +31,20 @@ use time::format_description::well_known::Rfc2822;
 use tokio::io::AsyncReadExt;
 use tracing::debug;
 use tracing::info;
-use tracing::trace;
 use tracing::warn;
+
+/// Per-file version of the public export contents.
+///
+/// Keyed by the export file name listed in the public export index, *without*
+/// the `!{tag}_{hash}` suffix (e.g. `ExportWeapons_zh.json`). The value is that
+/// file's HTTP `Last-Modified` header, usable as a client-side sync version.
+pub type VersionMap = HashMap<String, String>;
+
+/// File the per-file versions are persisted to inside the cache directory.
+const VERSION_FILE: &str = "versions.json";
+
+/// Base URL of the public export manifests.
+const MANIFEST_BASE_URL: &str = "https://content.warframe.com/PublicExport/Manifest/";
 
 pub struct PubExportFetcher<'c> {
     cache_dir: PathBuf,
@@ -76,25 +97,84 @@ impl<'a> PubExportFetcher<'a> {
         Ok(content)
     }
 
-    async fn get_json(&mut self, part: &str) -> Result<serde_json::Value> {
-        if let Some(json) = self.load_cache_item(part)? {
-            return Ok(json.clone());
+    fn versions_path(&self) -> PathBuf {
+        self.cache_dir.join(VERSION_FILE)
+    }
+
+    /// Load the persisted per-file versions.
+    pub fn load_versions(&self) -> VersionMap {
+        std::fs::read_to_string(self.versions_path())
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default()
+    }
+
+    fn save_versions(&self, versions: &VersionMap) -> Result<()> {
+        if !self.cache_dir.exists() {
+            std::fs::create_dir_all(&self.cache_dir)?;
         }
+        std::fs::write(
+            self.versions_path(),
+            serde_json::to_string_pretty(versions)?,
+        )?;
+        Ok(())
+    }
+
+    /// Download an export file and return its JSON together with its
+    /// `Last-Modified` version.
+    ///
+    /// When a cached copy and its version are known an `If-Modified-Since`
+    /// conditional request is issued, so an unchanged remote (HTTP 304) is not
+    /// downloaded again and the version is preserved.
+    async fn get_json_with_version(
+        &mut self,
+        part: &str,
+        known_version: Option<&str>,
+    ) -> Result<(serde_json::Value, Option<String>)> {
+        let url = format!("{MANIFEST_BASE_URL}{part}");
+
+        if let (Some(cached), Some(version)) = (self.load_cache_item(part)?, known_version) {
+            let resp = self
+                .client
+                .get(&url)
+                .timeout(Duration::from_secs(20))
+                .header(IF_MODIFIED_SINCE, version)
+                .send()
+                .await?;
+
+            if resp.status() == StatusCode::NOT_MODIFIED {
+                debug!("{part} not modified ({version})");
+                return Ok((cached, Some(version.to_owned())));
+            }
+
+            return self.store_json(part, resp.error_for_status()?).await;
+        }
+
         let resp = self
             .client
-            .get(format!(
-                "https://content.warframe.com/PublicExport/Manifest/{}",
-                part
-            ))
+            .get(&url)
             .timeout(Duration::from_secs(20))
             .send()
-            .await?;
+            .await?
+            .error_for_status()?;
+        self.store_json(part, resp).await
+    }
+
+    async fn store_json(
+        &mut self,
+        part: &str,
+        resp: reqwest::Response,
+    ) -> Result<(serde_json::Value, Option<String>)> {
+        let version = resp
+            .headers()
+            .get(LAST_MODIFIED)
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_owned);
 
         let json: serde_json::Value = resp.json().await?;
-        // self.cache.insert(part.to_string(), json.clone());
         self.write_cache(part, &json)?;
-        debug!("{} downloaded", part);
-        Ok(json)
+        debug!("{part} downloaded");
+        Ok((json, version))
     }
 
     fn write_cache(&self, part: &str, data: &serde_json::Value) -> Result<()> {
@@ -106,16 +186,41 @@ impl<'a> PubExportFetcher<'a> {
         Ok(())
     }
 
-    pub async fn fetch_all(&mut self) -> Result<HashMap<String, serde_json::Value>> {
+    /// Fetch every public export file, returning the data plus, per file, its
+    /// `Last-Modified` version.
+    ///
+    /// Versions are also persisted to `<cache_dir>/versions.json`, so a client
+    /// can compare them on the next sync and skip unchanged files.
+    pub async fn fetch_all_with_versions(&mut self) -> Result<(PublicExports, VersionMap)> {
         let index = self.fetch_index().await?;
+        let mut versions = self.load_versions();
         let mut res = HashMap::new();
-        let map = to_category_map(&index);
-        for (cat, name) in map.iter() {
-            let json: serde_json::Value = self.get_json(name).await?;
+
+        for (cat, name) in to_category_map(&index).iter() {
+            // version keys never include the `!{tag}_{hash}` suffix
+            let key = logical_name(name);
+            let known = versions.get(key).cloned();
+            let (json, version) = self.get_json_with_version(name, known.as_deref()).await?;
+            if let Some(version) = version {
+                versions.insert(key.to_owned(), version);
+            }
             res.insert(cat.to_string(), json);
         }
-        Ok(res)
+
+        self.save_versions(&versions)?;
+        Ok((res, versions))
     }
+
+    pub async fn fetch_all(&mut self) -> Result<PublicExports> {
+        Ok(self.fetch_all_with_versions().await?.0)
+    }
+}
+
+/// The logical file name of an index entry, without the `!{tag}_{hash}` suffix.
+///
+/// e.g. `ExportWeapons_zh.json!00_AbC...` -> `ExportWeapons_zh.json`.
+fn logical_name(name: &str) -> &str {
+    name.split(['!', '?']).next().unwrap_or(name)
 }
 
 fn to_category_map(s: &str) -> HashMap<String, String> {
@@ -127,7 +232,9 @@ fn to_category_map(s: &str) -> HashMap<String, String> {
     map
 }
 
-fn name_to_category(name: &str) -> String {
+/// Derive the export category (e.g. `Weapons`) from an index file name
+/// (e.g. `ExportWeapons_zh.json`).
+pub fn name_to_category(name: &str) -> String {
     let cat = name.replace("Export", "").replace("_zh", "");
 
     let i = cat.find(".json");
@@ -160,22 +267,9 @@ fn replace_lang_text(
     unique_name: &str,
     prop: &str,
 ) -> Result<()> {
-    let prop_value = get_opt_str(json, prop)?;
-    match prop_value {
-        None => {
-            trace!("{unique_name} has no property: {prop}");
-        }
-        Some(prop_value) => {
-            if prop_value.is_empty() {
-                trace!("{prop_value}({unique_name}) has empty {prop}");
-            } else if let Some(text) = lang_holder.get(unique_name, prop) {
-                set_value(json, prop, json!(text))?;
-            } else {
-                warn!("{prop_value}({unique_name}) has no translation for {prop}");
-            }
-        }
-    }
-
+    // reused by the whole pipeline: translate, fall back to the internal key,
+    // and record failures (see `LangHolder::replace_text`).
+    lang_holder.replace_text(json, unique_name, prop);
     Ok(())
 }
 
@@ -504,16 +598,8 @@ fn process_upgrades(
             // let mut dl = Vec::new();
 
             for (idx, item) in descriptions.iter_mut().enumerate() {
-                let description = item.as_str().unwrap();
-                if description.is_empty() {
-                    trace!(description, unique_name, "has empty description");
-                } else if let Some(text) =
-                    lang_holder.get(&unique_name, &format!("description[{idx}]"))
-                {
-                    // dl.push(text.clone());
-
-                    *item = json!(text);
-                }
+                // reuse the shared replacement (text / internal key / failure)
+                lang_holder.replace_text_slot(item, &unique_name, &format!("description[{idx}]"));
             }
             // set_value(item, "descriptionLang", json!(dl))?;
         }
@@ -961,6 +1047,15 @@ impl<'c, 'l> PE<'c, 'l> {
     }
 
     pub async fn fetch_transform_all(&self) -> Result<(PublicExports, ReverseMap)> {
+        let (data, reverse_map, _failures) = self.fetch_transform_all_with_report().await?;
+        Ok((data, reverse_map))
+    }
+
+    /// Like [`PE::fetch_transform_all`] but also returns the text values that
+    /// could not be replaced (each with its location and reason).
+    pub async fn fetch_transform_all_with_report(
+        &self,
+    ) -> Result<(PublicExports, ReverseMap, Vec<ReplaceFailure>)> {
         let mut fetcher = PubExportFetcher::new(self.client, &self.cache_dir);
         let mut pe = fetcher.fetch_all().await?;
 
@@ -1017,7 +1112,26 @@ impl<'c, 'l> PE<'c, 'l> {
         // process relic arcane
         process_relic_arcane(&mut pe, &mf_kv, &lang_holder, &mut reverse_map)?;
 
-        Ok((pe, reverse_map))
+        let failures = lang_holder.take_failures();
+        Ok((pe, reverse_map, failures))
+    }
+
+    /// Fetch the latest public export and replace the text values described by
+    /// `data/wire.json`, returning the data and a report of the values that
+    /// could not be replaced.
+    pub async fn fetch_with_internal_keys(&self) -> Result<(PublicExports, ReplaceReport)> {
+        let mut fetcher = PubExportFetcher::new(self.client, &self.cache_dir);
+        let mut pe = fetcher.fetch_all().await?;
+        let holder = LangHolder::new(&self.wire_file, self.lang_map)?;
+        let report = replace_all(&mut pe, &holder);
+        Ok((pe, report))
+    }
+
+    /// Fetch the latest public export together with the per-file versions
+    /// (each file's `Last-Modified`).
+    pub async fn fetch_all_with_versions(&self) -> Result<(PublicExports, VersionMap)> {
+        let mut fetcher = PubExportFetcher::new(self.client, &self.cache_dir);
+        fetcher.fetch_all_with_versions().await
     }
 }
 
@@ -1049,6 +1163,22 @@ mod tests {
         save_all(&data, "../out")?;
 
         std::fs::write("../out/rindex.json", serde_json::to_string_pretty(&idx)?)?;
+        Ok(())
+    }
+
+    #[tokio::test]
+    #[ignore = "network"]
+    async fn test_fetch_versions() -> eyre::Result<()> {
+        init_logger();
+        let client = reqwest::Client::new();
+        let mut fetcher = PubExportFetcher::new(&client, "../cache");
+        let (_data, versions) = fetcher.fetch_all_with_versions().await?;
+
+        println!("{} export files", versions.len());
+        for (file, version) in versions.iter().take(5) {
+            println!("{file} -> {version}");
+        }
+        assert!(!versions.is_empty());
         Ok(())
     }
 

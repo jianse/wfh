@@ -1,0 +1,12 @@
+[package]
+name = "publish"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+opendal = { workspace = true, features = ["services-oss"] }

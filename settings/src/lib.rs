@@ -52,6 +52,77 @@ pub struct Settings {
 
     /// job settings
     pub job: JobSettings,
+
+    /// frontend data publishing settings
+    pub data: DataSettings,
+}
+
+/// Where the generated frontend data set is published.
+#[derive(Deserialize, Serialize, Debug, Clone)]
+#[serde(tag = "publisher")]
+pub enum DataSettings {
+    /// Write to a local directory served by the backend at `/data/...`.
+    #[serde(alias = "local")]
+    Local {
+        #[serde(default = "default_data_dir")]
+        dir: PathBuf,
+    },
+    /// Write to the Vite public directory (`ui/public/data`) for local
+    /// development, served by the dev server.
+    #[serde(alias = "dev")]
+    Dev {
+        #[serde(default = "default_dev_dir")]
+        dir: PathBuf,
+    },
+    /// Upload to an Aliyun OSS bucket.
+    #[serde(alias = "oss")]
+    Oss {
+        /// root path inside the bucket (default `data`)
+        #[serde(default = "default_oss_root")]
+        root: String,
+        endpoint: String,
+        bucket: String,
+        access_key_id: String,
+        access_key_secret: String,
+    },
+}
+
+fn default_data_dir() -> PathBuf {
+    "frontend_data".into()
+}
+
+fn default_dev_dir() -> PathBuf {
+    "ui/public/data".into()
+}
+
+fn default_oss_root() -> String {
+    "data".to_owned()
+}
+
+impl Default for DataSettings {
+    fn default() -> Self {
+        DataSettings::Local {
+            dir: default_data_dir(),
+        }
+    }
+}
+
+impl DataSettings {
+    /// The default publisher for a given UI source.
+    ///
+    /// * `Local` UI (static/dev build served from disk): write to the Vite public
+    ///   directory (`ui/public/data`) so the UI can serve `/data/...` itself.
+    /// * `Embed` / `None`: the backend serves the data at `/data/...`.
+    pub fn for_ui(ui: &UiSettings) -> Self {
+        match ui {
+            UiSettings::Local { .. } => DataSettings::Dev {
+                dir: default_dev_dir(),
+            },
+            UiSettings::Embed | UiSettings::None => DataSettings::Local {
+                dir: default_data_dir(),
+            },
+        }
+    }
 }
 
 #[derive(Deserialize, Serialize, Debug, Default, Clone, Copy)]
@@ -356,6 +427,17 @@ fn init_settings() -> Result<Settings, ConfigError> {
         .build()?;
     let mut result = l_settings.try_deserialize::<Settings>()?;
 
+    // when the config file doesn't set `[data]`, pick a publisher that matches
+    // the configured `[ui]` source
+    let has_data = Config::builder()
+        .add_source(config::File::from(path.as_path()).required(false))
+        .build()?
+        .get_table("data")
+        .is_ok();
+    if !has_data {
+        result.data = DataSettings::for_ui(&result.ui);
+    }
+
     if result.auth.token.secret_key == defaults.auth.token.secret_key {
         info!(
             "generated JWT secret  key: \"{}\" . If you want use fixed JWT secret key please setup \"auth.token.secret_key\"",
@@ -556,5 +638,79 @@ impl PwdHasher {
                 Err(PwdHasherError::UnknownHashFormat)
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod data_settings_tests {
+    use super::*;
+
+    #[test]
+    fn default_data_settings_round_trips() {
+        let defaults = Settings::default();
+        let source = Config::try_from(&defaults).unwrap();
+        let config = Config::builder().add_source(source).build().unwrap();
+        let parsed = config.try_deserialize::<Settings>().unwrap();
+        assert!(matches!(parsed.data, DataSettings::Local { .. }));
+    }
+
+    #[test]
+    fn parses_local_and_oss() {
+        let local: Settings = Config::builder()
+            .add_source(config::File::from_str(
+                "[data]\npublisher = \"local\"\ndir = \"custom\"",
+                config::FileFormat::Toml,
+            ))
+            .build()
+            .unwrap()
+            .try_deserialize()
+            .unwrap();
+        match local.data {
+            DataSettings::Local { dir } => assert_eq!(dir, PathBuf::from("custom")),
+            _ => panic!("expected local"),
+        }
+
+        let oss: Settings = Config::builder()
+            .add_source(config::File::from_str(
+                "[data]\npublisher = \"oss\"\nroot = \"r\"\nendpoint = \"e\"\nbucket = \"b\"\naccess_key_id = \"k\"\naccess_key_secret = \"s\"",
+                config::FileFormat::Toml,
+            ))
+            .build()
+            .unwrap()
+            .try_deserialize()
+            .unwrap();
+        assert!(matches!(oss.data, DataSettings::Oss { .. }));
+
+        let dev: Settings = Config::builder()
+            .add_source(config::File::from_str(
+                "[data]\npublisher = \"dev\"",
+                config::FileFormat::Toml,
+            ))
+            .build()
+            .unwrap()
+            .try_deserialize()
+            .unwrap();
+        match dev.data {
+            DataSettings::Dev { dir } => assert_eq!(dir, PathBuf::from("ui/public/data")),
+            _ => panic!("expected dev"),
+        }
+    }
+
+    #[test]
+    fn data_follows_ui() {
+        assert!(matches!(
+            DataSettings::for_ui(&UiSettings::Embed),
+            DataSettings::Local { .. }
+        ));
+        assert!(matches!(
+            DataSettings::for_ui(&UiSettings::Local {
+                path: "ui/dist".into()
+            }),
+            DataSettings::Dev { .. }
+        ));
+        assert!(matches!(
+            DataSettings::for_ui(&UiSettings::None),
+            DataSettings::Local { .. }
+        ));
     }
 }
