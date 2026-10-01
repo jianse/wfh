@@ -96,6 +96,7 @@ impl Job for ServerCertJob {
                 let key_pem = key_to_pkcs8_pem(&key)?;
                 fs::write(&tls.key, key_pem)?;
                 fs::write(&tls.cert, cert.to_pem())?;
+                self.state.reload_tls_cert(&tls.key, &tls.cert)?;
                 let exp_days = cert.days_until_expiry()?;
 
                 let dur = if exp_days > 0 {

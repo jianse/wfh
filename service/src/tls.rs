@@ -2,13 +2,18 @@ use axum::serve::Listener;
 use std::net::SocketAddr;
 use std::path::Path;
 use std::sync::Arc;
+use std::sync::RwLock;
 use std::time::Duration;
 use tokio::time::timeout;
 use tokio_rustls::TlsAcceptor;
 use tokio_rustls::rustls::ServerConfig;
+use tokio_rustls::rustls::crypto::CryptoProvider;
 use tokio_rustls::rustls::pki_types::CertificateDer;
 use tokio_rustls::rustls::pki_types::PrivateKeyDer;
 use tokio_rustls::rustls::pki_types::pem::PemObject;
+use tokio_rustls::rustls::server::ClientHello;
+use tokio_rustls::rustls::server::ResolvesServerCert;
+use tokio_rustls::rustls::sign::CertifiedKey;
 use tokio_rustls::server::TlsStream;
 use tracing::debug;
 use tracing::error;
@@ -65,18 +70,66 @@ where
     }
 }
 
-pub fn rustls_server_config(key: impl AsRef<Path>, cert: impl AsRef<Path>) -> Arc<ServerConfig> {
-    let key = PrivateKeyDer::from_pem_file(key).unwrap();
+/// Hot-reloadable certificate resolver.
+///
+/// A running TLS stack shares an `Arc<CertResolver>`; when the ACME job
+/// renews the certificate on disk it can swap the in-memory chain without
+/// restarting the server.
+#[derive(Debug)]
+pub struct CertResolver {
+    current: RwLock<Arc<CertifiedKey>>,
+}
+
+impl CertResolver {
+    /// Load the certificate/key pair from disk and build a resolver.
+    pub fn load(key: impl AsRef<Path>, cert: impl AsRef<Path>) -> std::io::Result<Arc<Self>> {
+        let certified = load_certified_key(key, cert)?;
+        Ok(Arc::new(Self {
+            current: RwLock::new(Arc::new(certified)),
+        }))
+    }
+
+    /// Replace the in-memory certificate/key pair with the files on disk.
+    pub fn reload(&self, key: impl AsRef<Path>, cert: impl AsRef<Path>) -> std::io::Result<()> {
+        let certified = Arc::new(load_certified_key(key, cert)?);
+        *self.current.write().unwrap() = certified;
+        Ok(())
+    }
+}
+
+impl ResolvesServerCert for CertResolver {
+    fn resolve(&self, _client_hello: ClientHello<'_>) -> Option<Arc<CertifiedKey>> {
+        Some(self.current.read().unwrap().clone())
+    }
+}
+
+fn load_certified_key(
+    key: impl AsRef<Path>,
+    cert: impl AsRef<Path>,
+) -> std::io::Result<CertifiedKey> {
+    let key = PrivateKeyDer::from_pem_file(key).map_err(std::io::Error::other)?;
 
     let certs = CertificateDer::pem_file_iter(cert)
-        .unwrap()
-        .map(|cert| cert.unwrap())
-        .collect();
+        .map_err(std::io::Error::other)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(std::io::Error::other)?;
 
+    let provider = CryptoProvider::get_default()
+        .cloned()
+        .unwrap_or_else(|| Arc::new(tokio_rustls::rustls::crypto::aws_lc_rs::default_provider()));
+
+    CertifiedKey::from_der(certs, key, &provider).map_err(std::io::Error::other)
+}
+
+pub fn rustls_server_config(key: impl AsRef<Path>, cert: impl AsRef<Path>) -> Arc<ServerConfig> {
+    let resolver = CertResolver::load(key, cert).expect("bad certificate/key");
+    rustls_server_config_with_resolver(resolver)
+}
+
+pub fn rustls_server_config_with_resolver(resolver: Arc<CertResolver>) -> Arc<ServerConfig> {
     let mut config = ServerConfig::builder()
         .with_no_client_auth()
-        .with_single_cert(certs, key)
-        .expect("bad certificate/key");
+        .with_cert_resolver(resolver);
 
     config.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
 
