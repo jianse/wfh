@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useORecipes } from '@/util/localDB'
 import { useTransStore } from '@/stores/translations'
 import { useCatalogStore } from '@/stores/catalog'
+import { lastSegment } from '@/lib/relic'
 import { dbDur, fmt } from '@/lib/utils'
 
 const catalog = useCatalogStore()
@@ -17,13 +18,18 @@ const mapped = computed(() =>
     name: wf_t(r.uniqueName, 'name') || r.name,
     img: IMG + r.textureLocation,
     tag: (r.resultType || '').split('/').pop() || '',
-    ing: (r.ingredients || []).map((i) => [
-      wf_t(i.ItemType, 'name') || i.name,
-      i.ItemCount
-    ]),
+    // the backend names an ingredient in `ItemName`; `ItemType` is its unique
+    // name and only used as a stable key / last resort label
+    ing: (r.ingredients || []).map(
+      (i): [string, number, string] => [
+        wf_t(i.ItemType, 'name') || i.ItemName || i.name || lastSegment(i.ItemType),
+        i.ItemCount,
+        i.ItemType,
+      ],
+    ),
     time: r.buildTime,
-    price: r.buildPrice
-  }))
+    price: r.buildPrice,
+  })),
 )
 
 const list = computed(() => {
@@ -60,7 +66,7 @@ const totalCount = computed(() => mapped.value.length)
             <span class="db-tag">{{ r.tag }}</span>
           </div>
           <div v-if="r.ing.length" class="db-chips">
-            <span v-for="[n, c] in r.ing" :key="n" class="db-chip">{{ n }} <b>×{{ c }}</b></span>
+            <span v-for="[n, c, t] in r.ing" :key="t" class="db-chip">{{ n }} <b>×{{ c }}</b></span>
           </div>
           <p v-else class="db-desc">商店购买或活动获取，无需额外材料。</p>
           <div class="db-meta">

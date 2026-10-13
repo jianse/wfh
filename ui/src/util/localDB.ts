@@ -146,12 +146,26 @@ export interface Arcane {
 }
 
 interface Ingredient {
-  // like uniqueName
+  /** like uniqueName */
   ItemType: string
   ItemCount: number
   ProductCategory: string
-  name: string
-  textureLocation: string
+  /** category of the item the ingredient points at, e.g. `Resources` */
+  category?: string
+  /**
+   * Display name of the ingredient.
+   *
+   * The backend copies it from the item it points at (`process_recipes`), so it
+   * is already the right text once the selected game language has been applied —
+   * or a language key, when the item has one.
+   */
+  ItemName?: string
+  ItemDescription?: string
+  /**
+   * Fallback alias for the same value, used by the warframe-public-export-plus
+   * shape the UI can also sync a category from (see `CATEGORY_SOURCE_MAP`).
+   */
+  name?: string
 }
 
 export interface Recipe {
