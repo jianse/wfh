@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import RelicCard from '@/components/RelicCard.vue'
-import { useORelics, useORecipes, useOWarframes, useOWeapons, type Recipe } from '@/util/localDB'
+import { isDefaultRelicRefine, useORelics, useORecipes, useOWarframes, useOWeapons, type Recipe } from '@/util/localDB'
 import { useTransStore } from '@/stores/translations'
 import { lastSegment, partKey, RELIC_IMG_BASE, useRelicRows, type RelicRow } from '@/lib/relic'
 
@@ -12,6 +12,14 @@ const recipes = useORecipes()
 const { wf_t } = useTransStore()
 
 const relicRows = useRelicRows(relics)
+
+/**
+ * 参与匹配的遗物。
+ *
+ * 同一件遗物的优良/无暇/光辉条目与普通条目奖励相同，只保留普通那一份，否则每件
+ * 遗物都会列出四遍。
+ */
+const matchableRelics = computed(() => relicRows.value.filter((r) => isDefaultRelicRefine(r.refine)))
 
 type Kind = 'part' | 'warframe' | 'weapon'
 
@@ -194,7 +202,7 @@ interface MatchedRelic {
 function relicsFor(item: PickerItem): MatchedRelic[] {
   const keys = item.kind === 'part' ? null : partKeysFor(item)
   const out: MatchedRelic[] = []
-  for (const relic of relicRows.value) {
+  for (const relic of matchableRelics.value) {
     const matched = new Set<string>()
     for (const rw of relic.rewards) {
       const hit = keys ? keys.has(partKey(rw.uniqueName)) : rw.uniqueName === item.key

@@ -6,6 +6,8 @@ import { wfhName } from '@/router/wfh'
 import { WF_CAT_LABEL } from '@/lib/utils'
 import { useTransStore } from '@/stores/translations'
 import {
+  isDefaultRelicRefine,
+  relicRefine,
   useOWarframes,
   useOWeapons,
   useOUpgrades,
@@ -51,8 +53,11 @@ const INDEX = computed<SearchRow[]>(() => {
     rows.push({ cat: '振幅晶体', name: wf_t(m.uniqueName, 'name') || m.name, view: 'mods' })
   for (const a of arcanes.value)
     rows.push({ cat: '赋能', name: wf_t(a.uniqueName, 'name') || a.name, view: 'arcane' })
-  for (const r of relics.value)
+  for (const r of relics.value) {
+    // 同一件遗物的优良/无暇/光辉条目名字相同，只索引默认的普通那一份
+    if (!isDefaultRelicRefine(relicRefine(r.uniqueName))) continue
     rows.push({ cat: '遗物', name: wf_t(r.uniqueName, 'name') || r.name, view: 'relics' })
+  }
   for (const r of resources.value)
     rows.push({ cat: '资源', name: wf_t(r.uniqueName, 'name') || r.name, view: 'resources' })
   for (const r of recipes.value)

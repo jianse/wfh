@@ -3,7 +3,9 @@ import RarityIconCommon from '@/assets/icons/RarityIconCommon.png'
 import RarityIconUncommon from '@/assets/icons/RarityIconUncommon.png'
 import RarityIconRare from '@/assets/icons/RarityIconRare.png'
 import { useTransStore } from '@/stores/translations'
-import type { Relic, RelicReward } from '@/util/localDB'
+import { relicRefine, type Relic, type RelicRefine, type RelicReward } from '@/util/localDB'
+
+export type { RelicRefine }
 
 export const RELIC_IMG_BASE = 'https://content.warframe.com/PublicExport'
 
@@ -16,16 +18,25 @@ export interface RelicRow {
   name: string
   img: string
   tier: string
+  /** 精炼等级，用于按普通/优良/无暇/光辉筛选 */
+  refine: RelicRefine
   rewards: RewardRow[]
 }
 
-/** 遗物名称里用于区分精炼等级的后缀。 */
-export function relicSuffix(name: string): string {
-  if (name.endsWith('Bronze')) return ''
-  if (name.endsWith('Silver')) return '[优良]'
-  if (name.endsWith('Gold')) return '[无暇]'
-  if (name.endsWith('Platinum')) return '[光辉]'
-  return ''
+/**
+ * 遗物名称里用于区分精炼等级的后缀（普通遗物没有后缀）。
+ */
+export function relicSuffix(uniqueName: string): string {
+  switch (relicRefine(uniqueName)) {
+    case 'Silver':
+      return '[优良]'
+    case 'Gold':
+      return '[无暇]'
+    case 'Platinum':
+      return '[光辉]'
+    default:
+      return ''
+  }
 }
 
 export function rarityIcon(rarity: string): string {
@@ -65,6 +76,7 @@ export function useRelicRows(relics: Ref<Relic[]> | ComputedRef<Relic[]>): Compu
         name: (wf_t(r.uniqueName, 'name') || r.name) + ' ' + relicSuffix(r.uniqueName),
         img: RELIC_IMG_BASE + r.textureLocation,
         tier: r.tier,
+        refine: relicRefine(r.uniqueName),
         rewards: (r.relicRewards || []).map(
           (reward): RewardRow => ({
             ...reward,

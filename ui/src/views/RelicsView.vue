@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useORelics } from '@/util/localDB'
+import { isDefaultRelicRefine, useORelics } from '@/util/localDB'
 import { useCatalogStore } from '@/stores/catalog'
-import { useRelicRows } from '@/lib/relic'
+import { useRelicRows, type RelicRefine, type RelicRow } from '@/lib/relic'
 import RelicCard from '@/components/RelicCard.vue'
 
 const catalog = useCatalogStore()
@@ -18,11 +18,37 @@ const TABS = [
   { cat: 'T5', label: '安魂' },
 ]
 
+/**
+ * 精炼等级筛选。
+ *
+ * 同一件遗物有普通/优良/无暇/光辉四个条目，默认只看普通遗物，否则列表里每件
+ * 遗物都会重复四遍。
+ */
+type RefineFilter = RelicRefine | 'Any'
+const refine = ref<RefineFilter>('Bronze')
+const REFINE_OPTIONS: { value: RefineFilter; label: string }[] = [
+  { value: 'Bronze', label: '普通' },
+  { value: 'Silver', label: '优良' },
+  { value: 'Gold', label: '无暇' },
+  { value: 'Platinum', label: '光辉' },
+  { value: 'Any', label: '全部精炼' },
+]
+
+/** 普通遗物那一档同时包含没有精炼后缀的特殊遗物。 */
+function matchesRefine(r: RelicRow, want: RefineFilter): boolean {
+  if (want === 'Any') return true
+  if (want === 'Bronze') return isDefaultRelicRefine(r.refine)
+  return r.refine === want
+}
+
 const mapped = useRelicRows(relics)
+
+/** 选定精炼等级下的全部遗物（纪元与关键字在它之上再筛）。 */
+const byRefine = computed(() => mapped.value.filter((r) => matchesRefine(r, refine.value)))
 
 const list = computed(() => {
   const q = catalog.relicQuery.trim().toLowerCase()
-  return mapped.value.filter((r) => {
+  return byRefine.value.filter((r) => {
     if (tier.value !== 'Any' && r.tier !== tier.value) return false
     if (q && !(r.name + r.rewards.map((x) => x.name_t).join(' ')).toLowerCase().includes(q))
       return false
@@ -30,7 +56,7 @@ const list = computed(() => {
   })
 })
 
-const totalCount = computed(() => mapped.value.length)
+const totalCount = computed(() => byRefine.value.length)
 </script>
 
 <template>
@@ -63,6 +89,9 @@ const totalCount = computed(() => mapped.value.length)
         type="text"
         placeholder="搜索遗物或奖励…"
       />
+      <select v-model="refine" class="input" id="relics-refine" aria-label="精炼等级">
+        <option v-for="o in REFINE_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
+      </select>
       <RouterLink class="btn btn-secondary" :to="{ name: 'wfh-relic-lookup' }">按物品检索</RouterLink>
       <div class="spacer"></div>
       <span class="meta" id="relics-count">{{ list.length }} / {{ totalCount }}</span>

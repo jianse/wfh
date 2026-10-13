@@ -84,6 +84,32 @@ export interface Relic {
   textureLocation: string
 }
 
+/**
+ * 遗物的精炼等级。
+ *
+ * 同一件遗物在导出数据里有四个条目，靠 uniqueName 的后缀区分；`None` 表示没有
+ * 后缀的特殊遗物（例如安魂 Omni）。
+ */
+export type RelicRefine = 'None' | 'Bronze' | 'Silver' | 'Gold' | 'Platinum'
+
+/** 从遗物的 uniqueName 读出精炼等级。 */
+export function relicRefine(uniqueName: string): RelicRefine {
+  for (const level of ['Bronze', 'Silver', 'Gold', 'Platinum'] as const) {
+    if (uniqueName.endsWith(level)) return level
+  }
+  return 'None'
+}
+
+/**
+ * 是否是默认展示的那一份遗物（普通）。
+ *
+ * 优良 / 无暇 / 光辉条目与普通条目内容相同，默认都不重复列出；没有后缀的特殊
+ * 遗物（安魂 Omni）算作普通。
+ */
+export function isDefaultRelicRefine(refine: RelicRefine): boolean {
+  return refine === 'Bronze' || refine === 'None'
+}
+
 export interface Resources {
   uniqueName: string
   name: string
@@ -489,12 +515,20 @@ export async function count_in_db(category: StoreName) {
   return await db[category].count()
 }
 
+/** 某一分类默认展示的记录数；遗物只算普通那一份。 */
+async function count_displayed(category: StoreName): Promise<number> {
+  if (category !== 'Relics') return await db[category].count()
+
+  const keys = await db.Relics.toCollection().primaryKeys()
+  return keys.filter((key) => isDefaultRelicRefine(relicRefine(key))).length
+}
+
 /** 各数据库分类的实时记录数（Dexie liveQuery，同步后自动更新）。 */
 export const useOCounts = () =>
   useObservable(
     liveQuery(async () => {
       const counts = {} as Record<StoreName, number>
-      for (const store of RESOURCES_INCLUDED) counts[store] = await db[store].count()
+      for (const store of RESOURCES_INCLUDED) counts[store] = await count_displayed(store)
       return counts
     }) as unknown as Observable<Record<StoreName, number>>,
     { initialValue: {} as Record<StoreName, number> },
