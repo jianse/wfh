@@ -1,6 +1,7 @@
 pub mod error;
 mod json_ops;
 mod lang;
+mod wire;
 
 use crate::error::ExportError;
 pub use crate::json_ops::*;
@@ -12,6 +13,13 @@ pub use crate::lang::WireMap;
 pub use crate::lang::load_wire_map;
 pub use crate::lang::replace_all;
 pub use crate::lang::replace_with_internal_keys;
+pub use crate::wire::PENDING_FILE;
+pub use crate::wire::PendingEntry;
+pub use crate::wire::WireGen;
+pub use crate::wire::generate;
+pub use crate::wire::generate_wire_map;
+pub use crate::wire::refresh_wire_file;
+pub use crate::wire::write_wire_map;
 use async_compression::tokio::bufread::LzmaDecoder;
 use error::Result;
 use indexmap::IndexMap;
@@ -1030,6 +1038,12 @@ pub struct PE<'c, 'l> {
     client: &'c Client,
     wire_file: PathBuf,
     lang_map: &'l IndexMap<String, String>,
+    /// Language table used for the wire cross-reference. Defaults to `lang_map`
+    /// when unset; set it to the international Chinese table so the wire keys
+    /// line up with the (international) public export.
+    wire_lang: Option<&'l IndexMap<String, String>>,
+    /// Regenerate the wire file from the fetched export before transforming it.
+    refresh_wire: bool,
 }
 impl<'c, 'l> PE<'c, 'l> {
     pub fn new<P1: AsRef<Path>, P2: AsRef<Path>>(
@@ -1043,7 +1057,23 @@ impl<'c, 'l> PE<'c, 'l> {
             cache_dir: cache_dir.as_ref().to_path_buf(),
             wire_file: wire_file.as_ref().to_path_buf(),
             lang_map,
+            wire_lang: None,
+            refresh_wire: false,
         }
+    }
+
+    /// Use a different language table for the wire cross-reference than for the
+    /// text replacement (`lang_map`).
+    pub fn with_wire_lang(mut self, wire_lang: Option<&'l IndexMap<String, String>>) -> Self {
+        self.wire_lang = wire_lang;
+        self
+    }
+
+    /// Regenerate the wire file (seeded by its current content) from the freshly
+    /// fetched export + language table before replacing any text.
+    pub fn with_wire_refresh(mut self, refresh: bool) -> Self {
+        self.refresh_wire = refresh;
+        self
     }
 
     pub async fn fetch_transform_all(&self) -> Result<(PublicExports, ReverseMap)> {
@@ -1065,7 +1095,15 @@ impl<'c, 'l> PE<'c, 'l> {
 
         let mut reverse_map = HashMap::new();
 
-        let lang_holder = LangHolder::new(&self.wire_file, self.lang_map)?;
+        // Refresh `data/wire.json` from the raw export + language table (seeded
+        // by its current content) before any text is replaced.
+        let lang_holder = if self.refresh_wire {
+            let wire_lang = self.wire_lang.unwrap_or(self.lang_map);
+            let generated = wire::refresh_wire_file(&pe, wire_lang, &self.wire_file)?;
+            LangHolder::from_wire_map(generated.map, self.lang_map)
+        } else {
+            LangHolder::new(&self.wire_file, self.lang_map)?
+        };
 
         let customs = pe.get_mut("Customs").unwrap();
         process_customs(customs, &mf_kv, &lang_holder, &mut reverse_map)?;

@@ -21,6 +21,7 @@ export const VIEW_TITLES: Record<string, [string, string]> = {
   rewrite: ['管理后台', '重写数据'],
   users: ['管理后台', '用户管理'],
   languages: ['管理后台', '语言管理'],
+  wire: ['管理后台', '语言映射'],
 }
 
 /** 视图短名 → 主应用路由表中的全局唯一名称。 */
