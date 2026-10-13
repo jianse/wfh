@@ -61,10 +61,13 @@ struct AppStateRaw {
     ua_extractor: UaExtractor,
     acme_token: Arc<RwLock<HashMap<String, String>>>,
     deps: DepState,
-    /// publishes the generated frontend data set
+    /// publishes the generated site files (export data set + language tables)
     data_publisher: Arc<dyn DataPublisher>,
-    /// local directory the data set is served from (`/data/...`), if any
+    /// local directory the export data set is served from (`/data/...`), if any
     data_dir: Option<PathBuf>,
+    /// local directory the game language tables are served from
+    /// (`/locale/...`), if any
+    locale_dir: Option<PathBuf>,
     /// shared resolver used to hot-reload the TLS certificate after renewal
     tls_resolver: std::sync::OnceLock<Arc<tls::CertResolver>>,
 }
@@ -157,17 +160,21 @@ pub async fn serve() -> Result<()> {
         .client(http_client.clone())
         .build();
 
-    let (data_publisher, data_dir): (Arc<dyn DataPublisher>, Option<PathBuf>) = match &settings.data
-    {
-        settings::DataSettings::Local { dir } => (
-            Arc::new(publish::LocalPublisher::new(dir)),
-            Some(dir.clone()),
+    // The generated files are static files of the site: `data/...` holds the
+    // export data set, `locale/...` the game language tables. Whatever serves the
+    // site root serves them at those addresses.
+    let (data_publisher, data_dir, locale_dir): (
+        Arc<dyn DataPublisher>,
+        Option<PathBuf>,
+        Option<PathBuf>,
+    ) = match &settings.data {
+        settings::DataSettings::Local { site_root } => (
+            Arc::new(publish::LocalPublisher::new(site_root)),
+            Some(publish::data_dir_under(site_root)),
+            Some(publish::locale_dir_under(site_root)),
         ),
-        settings::DataSettings::Dev { dir } => {
-            (Arc::new(publish::DevPublisher::new(dir)), Some(dir.clone()))
-        }
         settings::DataSettings::Oss {
-            root,
+            site_root,
             endpoint,
             bucket,
             access_key_id,
@@ -178,9 +185,9 @@ pub async fn serve() -> Result<()> {
                 bucket,
                 access_key_id,
                 access_key_secret,
-                root,
+                site_root,
             )?;
-            (Arc::new(publisher), None)
+            (Arc::new(publisher), None, None)
         }
     };
 
@@ -192,6 +199,7 @@ pub async fn serve() -> Result<()> {
         deps,
         data_publisher,
         data_dir,
+        locale_dir,
         tls_resolver: std::sync::OnceLock::new(),
     });
     let (tx, rx) = broadcast::channel::<()>(10);
@@ -330,6 +338,7 @@ fn app_router(state: AppState) -> Router {
             )
             .nest("/api", api::api_routes(state.clone()))
             .nest("/data", data::data_routes())
+            .nest("/locale", data::locale_routes())
             .with_state(state),
     );
 

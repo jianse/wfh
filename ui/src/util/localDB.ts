@@ -1,6 +1,8 @@
 import { useObservable } from '@vueuse/rxjs'
 import Dexie, { liveQuery, type EntityTable } from 'dexie'
+import { computed, type ComputedRef, type Ref } from 'vue'
 import type { Observable } from 'rxjs'
+import { useGameLangStore } from '@/stores/gameLang'
 
 export type StoreName =
   | 'Warframes'
@@ -498,59 +500,129 @@ export const useOCounts = () =>
     { initialValue: {} as Record<StoreName, number> },
   )
 
-export const useOManifest = () =>
-  useObservable(liveQuery(() => db.Manifest.toArray()) as unknown as Observable<Manifest[]>, {
-    initialValue: [],
+/**
+ * Replace every string that is one of the game's internal language keys with
+ * its text in `table`.
+ *
+ * A value that is not a key is returned unchanged, so this is safe to run over
+ * any record.
+ */
+function translateKeys<T>(value: T, table: Record<string, string>): T {
+  if (typeof value === 'string') {
+    return (table[value] ?? value) as unknown as T
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => translateKeys(item, table)) as unknown as T
+  }
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {}
+    for (const [key, item] of Object.entries(value)) out[key] = translateKeys(item, table)
+    return out as unknown as T
+  }
+  return value
+}
+
+/**
+ * Read a dataset in the selected game language.
+ *
+ * The published export data is language independent: its text values are the
+ * game's internal language keys (`/Lotus/Language/...`). Resolving them here
+ * lets views keep reading plain `name` / `description` fields while still
+ * following the language picker — the whole dataset is recomputed when the
+ * language changes, which is what re-renders them.
+ *
+ * `arrange` optionally restores an ordering the database used to apply to the
+ * raw values.
+ */
+function useTranslated<T>(
+  source: Readonly<Ref<T[]>>,
+  arrange?: (items: T[]) => T[],
+): ComputedRef<T[]> {
+  const gameLang = useGameLangStore()
+  return computed(() => {
+    const items = translateKeys(source.value, gameLang.table)
+    return arrange ? arrange(items) : items
   })
+}
+
+/** Order by name the way the database ordered the raw values. */
+function byName<T extends { name: string }>(a: T, b: T): number {
+  return a.name < b.name ? -1 : a.name > b.name ? 1 : 0
+}
+
+export const useOManifest = () =>
+  useTranslated(
+    useObservable(liveQuery(() => db.Manifest.toArray()) as unknown as Observable<Manifest[]>, {
+      initialValue: [],
+    }),
+  )
 
 export const useOWarframes = () =>
-  useObservable(
-    liveQuery(() => db.Warframes.orderBy('name').toArray()) as unknown as Observable<Warframe[]>,
-    { initialValue: [] },
+  useTranslated(
+    useObservable(liveQuery(() => db.Warframes.toArray()) as unknown as Observable<Warframe[]>, {
+      initialValue: [],
+    }),
+    (items) => [...items].sort(byName),
   )
 
 export const useOArcane = () =>
-  useObservable(liveQuery(() => db.Arcane.toArray()) as unknown as Observable<Arcane[]>, {
-    initialValue: [],
-  })
+  useTranslated(
+    useObservable(liveQuery(() => db.Arcane.toArray()) as unknown as Observable<Arcane[]>, {
+      initialValue: [],
+    }),
+  )
 
 export const useORelics = () =>
-  useObservable(
-    liveQuery(async () => await db.Relics.orderBy('order').toArray()) as unknown as Observable<
-      Relic[]
-    >,
-    { initialValue: [] },
+  useTranslated(
+    useObservable(
+      liveQuery(async () => await db.Relics.orderBy('order').toArray()) as unknown as Observable<
+        Relic[]
+      >,
+      { initialValue: [] },
+    ),
   )
 
 export const useORecipes = () =>
-  useObservable(liveQuery(() => db.Recipes.toArray()) as unknown as Observable<Recipe[]>, {
-    initialValue: [],
-  })
+  useTranslated(
+    useObservable(liveQuery(() => db.Recipes.toArray()) as unknown as Observable<Recipe[]>, {
+      initialValue: [],
+    }),
+  )
 
 export const useOWeapons = () =>
-  useObservable(liveQuery(() => db.Weapons.toArray()) as unknown as Observable<Weapon[]>, {
-    initialValue: [],
-  })
+  useTranslated(
+    useObservable(liveQuery(() => db.Weapons.toArray()) as unknown as Observable<Weapon[]>, {
+      initialValue: [],
+    }),
+  )
 
 export const useOUpgrades = () =>
-  useObservable(liveQuery(() => db.Upgrades.toArray()) as unknown as Observable<Upgrade[]>, {
-    initialValue: [],
-  })
+  useTranslated(
+    useObservable(liveQuery(() => db.Upgrades.toArray()) as unknown as Observable<Upgrade[]>, {
+      initialValue: [],
+    }),
+  )
 
 export const useOResources = () =>
-  useObservable(liveQuery(() => db.Resources.toArray()) as unknown as Observable<Resources[]>, {
-    initialValue: [],
-  })
+  useTranslated(
+    useObservable(liveQuery(() => db.Resources.toArray()) as unknown as Observable<Resources[]>, {
+      initialValue: [],
+    }),
+  )
 
 export const useORewards = () =>
-  useObservable(liveQuery(() => db.Rewards.toArray()) as unknown as Observable<Rewards[]>, {
-    initialValue: [],
-  })
+  useTranslated(
+    useObservable(liveQuery(() => db.Rewards.toArray()) as unknown as Observable<Rewards[]>, {
+      initialValue: [],
+    }),
+  )
 
 export const useOBounties = () =>
-  useObservable(liveQuery(() => db.Bounties.toArray()) as unknown as Observable<Bounty[]>, {
-    initialValue: [],
-  })
+  useTranslated(
+    useObservable(liveQuery(() => db.Bounties.toArray()) as unknown as Observable<Bounty[]>, {
+      initialValue: [],
+    }),
+  )
 
 /**
  * Find a Warframe by its uniqueName

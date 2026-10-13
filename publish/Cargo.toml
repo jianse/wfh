@@ -10,3 +10,6 @@ thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 opendal = { workspace = true, features = ["services-oss"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt", "macros"] }

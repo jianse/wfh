@@ -5,13 +5,11 @@ import { useUiStore } from '@/stores/ui'
 import { WF_CAT_LABEL, wfCatTotals } from '@/lib/utils'
 import { useOWarframes } from '@/util/localDB'
 import WarframeDetailModal from '@/components/WarframeDetailModal.vue'
-import { useI18n } from 'vue-i18n'
 
 const WARFRAMES = useOWarframes()
 
 const catalog = useCatalogStore()
 const ui = useUiStore()
-const { t } = useI18n()
 
 const TABS = [
   { cat: 'all', label: '全部' },
@@ -40,7 +38,7 @@ const list = computed(() => {
   let out = WARFRAMES.value.filter(
     (w) => catalog.wfCat === 'all' || w.productCategory === catalog.wfCat,
   )
-  if (q) out = out.filter((w) => t(w.name).toLowerCase().includes(q))
+  if (q) out = out.filter((w) => w.name.toLowerCase().includes(q))
   const key = SORT_KEY[catalog.wfSort]
   if (key) out = [...out].sort((a, b) => (b[key] ?? 0) - (a[key] ?? 0))
   return out
@@ -97,7 +95,7 @@ const totalCount = computed(() => catTotals.value[catalog.wfCat] ?? WARFRAMES.va
       >
         <img
           class="wf-portrait"
-          :alt="t(w.name)"
+          :alt="w.name"
           width="512"
           height="512"
           loading="lazy"
@@ -106,10 +104,10 @@ const totalCount = computed(() => catTotals.value[catalog.wfCat] ?? WARFRAMES.va
         <!-- <img class="wf-portrait" :src="w.img" :alt="w.name" width="512" height="512" loading="lazy" /> -->
         <div class="wf-body">
           <div class="wf-name">
-            <span class="h3"><string-with-icon :text="t(w.name)" /></span>
+            <span class="h3"><string-with-icon :text="w.name" /></span>
             <span class="wf-cat">{{ WF_CAT_LABEL[w.productCategory] || '' }}</span>
           </div>
-          <p class="wf-desc"><string-with-icon :text="t(w.description)" /></p>
+          <p class="wf-desc"><string-with-icon :text="w.description" /></p>
           <div class="wf-stats">
             <div class="wstat">
               <span class="wstat-val num">{{ w.health }}</span

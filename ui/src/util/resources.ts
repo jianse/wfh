@@ -38,8 +38,11 @@ function get_category_source(category: string): 'local' | 'wfpep' {
 }
 
 /**
- * Base URL of the data set. Defaults to the same-origin `/data` served by the
- * backend; for OSS deployments point it at the OSS/CDN data path.
+ * Base URL of the export data set. Defaults to the same-origin `/data` served by
+ * the backend; for OSS deployments point it at the OSS/CDN data path.
+ *
+ * The game language tables are published next to it, under `locale/`, see
+ * `LOCALE_BASE` in `@/i18n`.
  */
 const DATA_BASE: string = import.meta.env.VITE_DATA_BASEURL || '/data'
 

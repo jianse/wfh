@@ -38,7 +38,9 @@ use tokio::sync::RwLock;
 use tokio::sync::RwLockReadGuard;
 use tracing::info;
 use tracing::warn;
+use wf_cache::GameLang;
 
+use crate::api::BizError;
 use crate::api::BizResult;
 use crate::api::raw_world_state::CalendarEvent;
 use crate::api::raw_world_state::TRisk;
@@ -967,28 +969,133 @@ fn load_regions_ex<P: AsRef<Path>>(dir: P) -> BizResult<HashMap<String, Region>>
     Ok(json)
 }
 
-fn load_languages<P: AsRef<Path>>(dir: P) -> BizResult<IndexMap<String, String>> {
-    let file = dir.as_ref().join("lang.json");
+/// Sub-directory (inside the deps cache dir) holding the downloaded in-game
+/// language tables, one directory per [`GameLang`].
+const LANG_RESOURCE_CACHE_DIR: &str = "lang";
 
-    if fs::exists(&file)? {
-        let mut file = File::open(file)?;
+/// Cache directory holding the downloaded language table of `lang`.
+fn lang_cache_dir<P: AsRef<Path>>(cache_dir: P, lang: GameLang) -> PathBuf {
+    cache_dir
+        .as_ref()
+        .join(LANG_RESOURCE_CACHE_DIR)
+        .join(lang.id())
+}
+
+/// File name the canonical CN table was persisted under before tables were
+/// named per language.
+const LEGACY_LANG_FILE: &str = "lang.json";
+
+/// Load the canonical WeGame Chinese table (`data/lang.cn_zh.json`).
+///
+/// Falls back to the historical `data/lang.json`, so an existing deployment
+/// keeps its table until the next sync rewrites it under the new name.
+fn load_languages<P: AsRef<Path>>(dir: P) -> BizResult<IndexMap<String, String>> {
+    let dir = dir.as_ref();
+    let current = dir.join(GameLang::CnZh.table_file_name());
+    let path = if fs::exists(&current)? {
+        current
+    } else {
+        let legacy = dir.join(LEGACY_LANG_FILE);
+        if fs::exists(&legacy)? {
+            info!("using the legacy {LEGACY_LANG_FILE} for the CN language table");
+        }
+        legacy
+    };
+
+    if fs::exists(&path)? {
+        let mut file = File::open(path)?;
         let mut reader = BufReader::new(&mut file);
         let res: IndexMap<String, String> = serde_json::from_reader(&mut reader)?;
         Ok(res)
     } else {
-        info!("no lang.json found, using default");
+        info!(
+            "no {} found, using default",
+            GameLang::CnZh.table_file_name()
+        );
         Ok(IndexMap::new())
     }
 }
 
-pub fn save_langs<P: AsRef<Path>>(dir: P, langs: &IndexMap<String, String>) -> BizResult<()> {
+/// Load the persisted table of a single game language, if it has been generated.
+fn load_lang_file<P: AsRef<Path>>(
+    dir: P,
+    lang: GameLang,
+) -> BizResult<Option<IndexMap<String, String>>> {
+    let file = dir.as_ref().join(lang.table_file_name());
+    if !fs::exists(&file)? {
+        return Ok(None);
+    }
+    let mut file = File::open(file)?;
+    let mut reader = BufReader::new(&mut file);
+    let res: IndexMap<String, String> = serde_json::from_reader(&mut reader)?;
+    if res.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(res))
+}
+
+/// Load every non-canonical game language table present in the deps data
+/// directory (the canonical WeGame Chinese one is `deps.languages`).
+fn load_game_langs<P: AsRef<Path>>(dir: P) -> BizResult<HashMap<GameLang, IndexMap<String, String>>> {
+    let mut res = HashMap::new();
+    for lang in GameLang::ALL {
+        if lang == GameLang::CnZh {
+            continue;
+        }
+        match load_lang_file(&dir, lang) {
+            Ok(Some(table)) => {
+                info!("loaded {} language entries for {}", table.len(), lang.id());
+                res.insert(lang, table);
+            }
+            Ok(None) => info!("no {} language table yet", lang.id()),
+            Err(err) => warn!("failed to load {} language table: {err}", lang.id()),
+        }
+    }
+    Ok(res)
+}
+
+/// Language table used for the wire cross-reference: the international
+/// (Steam / DE) Chinese table, which lines up with the international public
+/// export (unlike the CN/wegame game language).
+///
+/// Returns `None` on failure; the wire generation then falls back to the loaded
+/// `data/lang.cn_zh.json`.
+async fn fetch_wire_lang(client: &Client, cache_dir: &Path) -> Option<IndexMap<String, String>> {
+    // share the cache with the international Chinese game language table, so a
+    // later `generate_language(IntlZh)` does not download it a second time
+    let dir = lang_cache_dir(cache_dir, GameLang::IntlZh);
+    match wf_cache::fetch_languages(client, dir, GameLang::IntlZh).await {
+        Ok(langs) if !langs.is_empty() => Some(langs),
+        Ok(_) => {
+            warn!("international wire language table is empty");
+            None
+        }
+        Err(err) => {
+            warn!("failed to fetch international wire language: {err}");
+            None
+        }
+    }
+}
+
+/// Persist the table of `lang` into the deps data directory.
+pub fn save_langs_for<P: AsRef<Path>>(
+    dir: P,
+    lang: GameLang,
+    langs: &IndexMap<String, String>,
+) -> BizResult<()> {
     if langs.is_empty() {
         return Ok(());
     }
-    let file = dir.as_ref().join("lang.json");
-    let json = serde_json::to_string_pretty(langs)?;
+    let file = dir.as_ref().join(lang.table_file_name());
+    let json = serde_json::to_string(langs)?;
     fs::write(file, json)?;
     Ok(())
+}
+
+/// Persist the canonical WeGame Chinese table into the deps data directory
+/// (`data/lang.cn_zh.json`).
+pub fn save_langs<P: AsRef<Path>>(dir: P, langs: &IndexMap<String, String>) -> BizResult<()> {
+    save_langs_for(dir, GameLang::CnZh, langs)
 }
 
 fn load_steel_path<P: AsRef<Path>>(dir: P) -> BizResult<SteelPath> {
@@ -1089,6 +1196,12 @@ impl DepState {
         self.deps.read().await
     }
 
+    /// Directory the persisted deps data (`lang.<id>.json`, `wire.json`, ...)
+    /// lives in.
+    pub fn data_dir(&self) -> &Path {
+        &self.data_dir
+    }
+
     async fn load_deps_inner(&self, force: bool) -> BizResult<()> {
         let _guard = self.initializing.lock().await;
 
@@ -1107,6 +1220,7 @@ impl DepState {
         let dir = data_dir;
 
         let languages = load_languages(data_dir)?;
+        let loaded_game_langs = load_game_langs(data_dir)?;
         let factions = load_factions(data_dir)?;
         let mission_types = load_mission_types(data_dir)?;
 
@@ -1132,7 +1246,13 @@ impl DepState {
 
         let hex_calender = load_hex_calendar(data_dir)?;
 
-        let pe = PE::new(client, cache_dir, dir.join("wire.json"), &languages);
+        // The public export is the international one, so cross-reference it with
+        // the international Chinese language table (not the CN/wegame one).
+        let wire_lang = fetch_wire_lang(client, cache_dir).await;
+
+        let pe = PE::new(client, cache_dir, dir.join("wire.json"), &languages)
+            .with_wire_refresh(true)
+            .with_wire_lang(wire_lang.as_ref());
         let (pe_data, pe_index) = pe.fetch_transform_all().await?;
 
         let nightwave_challenges = build_nw_challenges(&pe_data)?;
@@ -1150,11 +1270,22 @@ impl DepState {
 
         {
             let mut deps = self.deps.write().await;
+
+            // A language table may have been generated from its CDN while this
+            // (slow) export load was running. The copy read from disk wins,
+            // because generating persists what it fetched, but a table that
+            // only exists in memory must survive this wholesale replacement.
+            let mut game_langs = loaded_game_langs;
+            for (lang, table) in std::mem::take(&mut deps.game_langs) {
+                game_langs.entry(lang).or_insert(table);
+            }
+
             *deps = Deps {
                 regions,
                 mission_types,
                 factions,
                 languages,
+                game_langs,
                 steel_path,
                 sortie_bosses,
                 sortie_modifiers,
@@ -1192,8 +1323,8 @@ impl DepState {
         &self.cache_dir
     }
 
-    /// Replace the whole language table: rebuild the search index, swap it into
-    /// memory and persist it to `data/lang.json`.
+    /// Replace the whole canonical language table: rebuild the search index,
+    /// swap it into memory and persist it to `data/lang.cn_zh.json`.
     ///
     /// Returns early when the new table is identical to the current one.
     pub async fn replace_languages(&self, langs: IndexMap<String, String>) -> BizResult<()> {
@@ -1223,6 +1354,67 @@ impl DepState {
         save_langs(&self.data_dir, &deps.languages)?;
         Ok(())
     }
+
+    /// Fetch the in-game language table of `lang` from its game CDN, swap it in
+    /// and persist it to `data/lang.<id>.json`.
+    ///
+    /// This is the on-demand counterpart of the periodic `LangSyncJob`, exposed
+    /// to administrators through the deps API. Returns the number of entries.
+    pub async fn generate_language(&self, lang: GameLang) -> BizResult<usize> {
+        let cache_dir = lang_cache_dir(&self.cache_dir, lang);
+        let langs = wf_cache::fetch_languages(&self.client, cache_dir, lang)
+            .await
+            .map_err(|e| BizError::custom(format!("fetch {} languages failed: {e}", lang.id())))?;
+
+        if langs.is_empty() {
+            return Err(BizError::custom(format!(
+                "parsed an empty {} language table",
+                lang.id()
+            )));
+        }
+
+        let count = langs.len();
+
+        if lang == GameLang::CnZh {
+            // the canonical table also rebuilds the search index and writes
+            // `data/lang.cn_zh.json`
+            self.replace_languages(langs).await?;
+        } else {
+            save_langs_for(&self.data_dir, lang, &langs)?;
+            let mut deps = self.deps.write().await;
+            deps.game_langs.insert(lang, langs);
+        }
+
+        info!("generated {count} {} language entries", lang.id());
+        Ok(count)
+    }
+
+    /// Fetch every supported game language table.
+    ///
+    /// The fetches run concurrently so the whole sync fits inside the job
+    /// timeout, and a per-language failure is logged instead of aborting the
+    /// languages that did succeed.
+    pub async fn generate_all_languages(&self) -> BizResult<Vec<(GameLang, usize)>> {
+        let futs = GameLang::ALL.into_iter().map(|lang| async move {
+            (lang, self.generate_language(lang).await)
+        });
+        let results = futures_util::future::join_all(futs).await;
+
+        let mut ok = Vec::new();
+        for (lang, res) in results {
+            match res {
+                Ok(count) => ok.push((lang, count)),
+                Err(err) => warn!("failed to sync {} language table: {err}", lang.id()),
+            }
+        }
+        Ok(ok)
+    }
+
+    /// Fetch the canonical WeGame Chinese table from the CN CDN and swap it in,
+    /// persisting it to `data/lang.cn_zh.json`.
+    pub async fn generate_languages(&self) -> BizResult<usize> {
+        self.generate_language(GameLang::CnZh).await
+    }
 }
 
 #[derive(Debug, Default)]
@@ -1235,6 +1427,11 @@ pub struct Deps {
 
     /// Languages exported from game assets
     pub(super) languages: IndexMap<String, String>,
+
+    /// Game language tables other than the canonical WeGame Chinese one
+    /// (`languages`), keyed by [`GameLang`]. Only languages that have been
+    /// fetched at least once are present.
+    pub(super) game_langs: HashMap<GameLang, IndexMap<String, String>>,
 
     /// regions from public export
     regions: HashMap<String, Region>,
@@ -1285,6 +1482,25 @@ impl Deps {
     /// The processed public export data (`category -> value`).
     pub fn public_exports(&self) -> &PublicExports {
         &self.pe_data
+    }
+
+    /// Whether the deps have been loaded at least once.
+    ///
+    /// Everything else is empty until then, so a publisher that runs too early
+    /// would replace the live data set with an empty one.
+    pub fn is_initialized(&self) -> bool {
+        self.is_initialized
+    }
+
+    /// The language table of `lang`, when it has been fetched.
+    ///
+    /// The canonical WeGame Chinese table is always available; the others are
+    /// `None` until they have been generated from their game CDN.
+    pub fn languages_for(&self, lang: GameLang) -> Option<&IndexMap<String, String>> {
+        match lang {
+            GameLang::CnZh => Some(&self.languages),
+            other => self.game_langs.get(&other),
+        }
     }
 
     /// Get a language translation, return the key if no translation is found

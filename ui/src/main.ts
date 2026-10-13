@@ -14,18 +14,12 @@ import ConfirmationService from 'primevue/confirmationservice'
 import DialogService from 'primevue/dialogservice'
 import ToastService from 'primevue/toastservice'
 import piniaPluginPersistedstate from 'pinia-plugin-persistedstate'
-import { loadLocaleMessages } from './i18n'
-import { createI18n } from 'vue-i18n'
+import { useGameLangStore } from './stores/gameLang'
+import { i18n } from './i18n'
 
 const app = createApp(App)
 
-const i18n = createI18n({
-  legacy: false,
-  locale: 'zh',
-})
 app.use(i18n)
-
-await loadLocaleMessages(i18n, 'zh')
 
 app.use(ToastService)
 app.use(ConfirmationService)
@@ -47,5 +41,17 @@ app.use(PrimeVue, {
     },
   },
 })
+
+// Load the selected game language table (WeGame Chinese by default) before
+// mounting, so names never render in the wrong language first. The table also
+// becomes the vue-i18n message set, which is what resolves language keys.
+// A failure is non-fatal: the export data already carries WeGame Chinese text.
+const gameLang = useGameLangStore(pinia)
+try {
+  await gameLang.loadOptions()
+  await gameLang.select(gameLang.current, i18n)
+} catch (err) {
+  console.warn('failed to load the game language table:', err)
+}
 
 app.mount('#app')

@@ -63,27 +63,40 @@ max_retries = 5
 interval_secs = 120
 enabled = false
 
-# frontend data publishing
+# syncing the three game language tables downloads roughly 15 MB from the game
+# CDNs and rewrites the published language files, so give it more than the 30 s
+# default timeout
+[job.overrides.lang_sync]
+timeout_secs = 600
+
+# generated site files
 #
-# When `[data]` is omitted the publisher is derived from `[ui]`:
-#   ui.source = "local" -> "dev"   (write to ui/public/data)
-#   ui.source = "embed" -> "local" (backend serves /data/...)
-#   ui.source = "none"  -> "local"
+# The backend generates two sets of static files below a site root, at exactly
+# the paths a client requests them at:
+#   data/    the public export data set (`index.txt` + one `Export*.json` per category)
+#   locale/  the game language tables (`lang.<id>.json`)
 #
-# "local": write to `dir`, served by the backend at /data/...
+#   * `local` writes them below `site_root` on disk; the backend serves that root
+#     at `/data/...` and `/locale/...`. A web server or the Vite dev server
+#     pointed at the same site root serves them just as well.
+#   * `oss` uploads them to the same paths inside the bucket.
+#
+# When `[data]` is omitted the site root is derived from `[ui]`:
+#   ui.source = "local" -> ui/public  (the directory the dev server serves)
+#   ui.source = "embed" -> ui/dist    (the directory the embed build embeds)
+#   ui.source = "none"  -> ui/dist
+#
+# "local": write below `<site_root>`, served at /data/... and /locale/...
 # [data]
 # publisher = "local"
-# dir = "frontend_data"
+# site_root = "ui/public"
 
-# "dev": write to the Vite public dir, served by the dev server at /data/...
-# [data]
-# publisher = "dev"
-# dir = "ui/public/data"
-
-# "oss": upload to an Aliyun OSS bucket (the frontend must set VITE_DATA_BASEURL)
+# "oss": upload to an Aliyun OSS bucket. The frontend must then set
+# VITE_DATA_BASEURL and VITE_LOCALE_BASEURL. `site_root` is the bucket prefix the
+# site itself is served from; leave it out for a site at the bucket root.
 # [data]
 # publisher = "oss"
-# root = "data"
+# site_root = ""
 # endpoint = "https://oss-cn-hongkong.aliyuncs.com"
 # bucket = "wfh-site"
 # access_key_id = "***"

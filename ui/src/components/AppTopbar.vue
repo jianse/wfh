@@ -3,14 +3,17 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { titleFor } from '@/router/wfh'
 import { useAuthStore } from '@/stores/auth'
+import { useGameLangStore } from '@/stores/gameLang'
 import { useThemeStore } from '@/stores/theme'
 import { useUiStore } from '@/stores/ui'
+import { i18n } from '@/i18n'
 import { logoutAndRedirect } from '@/lib/logout'
 import SearchModal from '@/components/SearchModal.vue'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const gameLang = useGameLangStore()
 const theme = useThemeStore()
 const ui = useUiStore()
 
@@ -18,6 +21,29 @@ const menuOpen = ref(false)
 const acctRoot = ref<HTMLElement | null>(null)
 
 const crumb = computed(() => titleFor(route.name))
+
+/**
+ * Switch the game data language and swap the vue-i18n table behind it.
+ *
+ * On failure the control is put back to the language that is actually in use,
+ * so it never claims a language that is not being displayed.
+ */
+async function onLangChange(e: Event) {
+  const el = e.target as HTMLSelectElement
+  const previous = gameLang.current
+  if (el.value === previous) return
+  try {
+    await gameLang.select(el.value, i18n)
+    ui.toast(
+      'ok',
+      '游戏语言已切换',
+      `战甲、武器、Mod、遗物等名称现在显示为「${gameLang.optionFor(el.value).label}」。`,
+    )
+  } catch (err) {
+    el.value = previous
+    ui.toast('err', '游戏语言切换失败', gameLang.error || String(err))
+  }
+}
 
 function onDocClick(e: MouseEvent) {
   if (acctRoot.value && !acctRoot.value.contains(e.target as Node)) menuOpen.value = false
@@ -73,6 +99,24 @@ function goLogin() {
       <span>搜索战甲、武器、赋能…</span>
       <span class="kbd">Ctrl K</span>
     </div>
+
+    <label class="lang-picker" id="game-lang-picker" title="游戏语言：切换战甲、武器、Mod、遗物等名称与描述的语言">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3c2.6 3 2.6 15 0 18M12 3c-2.6 3-2.6 15 0 18" /></svg>
+      <select
+        class="lang-select"
+        id="game-lang-select"
+        aria-label="游戏语言"
+        :value="gameLang.current"
+        :disabled="gameLang.loading"
+        :aria-busy="gameLang.loading ? 'true' : 'false'"
+        data-od-id="game-lang-select"
+        @change="onLangChange"
+      >
+        <option v-for="o in gameLang.options" :key="o.id" :value="o.id" :disabled="!o.available">
+          {{ o.label }}{{ o.available ? '' : '（未生成）' }}
+        </option>
+      </select>
+    </label>
 
     <button
       class="icon-btn theme-toggle"

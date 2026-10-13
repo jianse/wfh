@@ -57,29 +57,30 @@ pub struct Settings {
     pub data: DataSettings,
 }
 
-/// Where the generated frontend data set is published.
+/// Where the generated frontend data set is written.
+///
+/// The data set is a set of static files and always lives below
+/// `<site root>/data`, so every deployment serves it at the same `/data/...`
+/// addresses.
 #[derive(Deserialize, Serialize, Debug, Clone)]
 #[serde(tag = "publisher")]
 pub enum DataSettings {
-    /// Write to a local directory served by the backend at `/data/...`.
+    /// Write to `<site_root>/data` on disk.
+    ///
+    /// The backend serves that directory at `/data/...`; the Vite dev server
+    /// does the same when `site_root` is its public directory.
     #[serde(alias = "local")]
     Local {
-        #[serde(default = "default_data_dir")]
-        dir: PathBuf,
+        /// Directory holding the site's static files (default `ui/public`).
+        #[serde(default = "default_site_root")]
+        site_root: PathBuf,
     },
-    /// Write to the Vite public directory (`ui/public/data`) for local
-    /// development, served by the dev server.
-    #[serde(alias = "dev")]
-    Dev {
-        #[serde(default = "default_dev_dir")]
-        dir: PathBuf,
-    },
-    /// Upload to an Aliyun OSS bucket.
+    /// Upload to an Aliyun OSS bucket, below `<site_root>/data/...`.
     #[serde(alias = "oss")]
     Oss {
-        /// root path inside the bucket (default `data`)
-        #[serde(default = "default_oss_root")]
-        root: String,
+        /// Bucket prefix the site is served from (default: the bucket root).
+        #[serde(default = "default_oss_site_root")]
+        site_root: String,
         endpoint: String,
         bucket: String,
         access_key_id: String,
@@ -87,22 +88,25 @@ pub enum DataSettings {
     },
 }
 
-fn default_data_dir() -> PathBuf {
-    "frontend_data".into()
+/// Site root of the Vite development tree: its `public/` directory is what the
+/// dev server serves at `/`.
+fn default_site_root() -> PathBuf {
+    "ui/public".into()
 }
 
-fn default_dev_dir() -> PathBuf {
-    "ui/public/data".into()
+/// Site root of the built UI, which is also what the `embed` build embeds.
+fn default_built_site_root() -> PathBuf {
+    "ui/dist".into()
 }
 
-fn default_oss_root() -> String {
-    "data".to_owned()
+fn default_oss_site_root() -> String {
+    String::new()
 }
 
 impl Default for DataSettings {
     fn default() -> Self {
         DataSettings::Local {
-            dir: default_data_dir(),
+            site_root: default_site_root(),
         }
     }
 }
@@ -110,16 +114,17 @@ impl Default for DataSettings {
 impl DataSettings {
     /// The default publisher for a given UI source.
     ///
-    /// * `Local` UI (static/dev build served from disk): write to the Vite public
-    ///   directory (`ui/public/data`) so the UI can serve `/data/...` itself.
-    /// * `Embed` / `None`: the backend serves the data at `/data/...`.
+    /// * `Local`: the dev server serves the Vite public directory, so the data
+    ///   set goes to `ui/public/data` and is served without the backend.
+    /// * `Embed` / `None`: the UI is built from `ui/dist`, so the data set goes
+    ///   to `ui/dist/data`; the backend still serves it at `/data/...`.
     pub fn for_ui(ui: &UiSettings) -> Self {
         match ui {
-            UiSettings::Local { .. } => DataSettings::Dev {
-                dir: default_dev_dir(),
+            UiSettings::Local { .. } => DataSettings::Local {
+                site_root: default_site_root(),
             },
             UiSettings::Embed | UiSettings::None => DataSettings::Local {
-                dir: default_data_dir(),
+                site_root: default_built_site_root(),
             },
         }
     }
@@ -658,7 +663,7 @@ mod data_settings_tests {
     fn parses_local_and_oss() {
         let local: Settings = Config::builder()
             .add_source(config::File::from_str(
-                "[data]\npublisher = \"local\"\ndir = \"custom\"",
+                "[data]\npublisher = \"local\"\nsite_root = \"custom\"",
                 config::FileFormat::Toml,
             ))
             .build()
@@ -666,51 +671,74 @@ mod data_settings_tests {
             .try_deserialize()
             .unwrap();
         match local.data {
-            DataSettings::Local { dir } => assert_eq!(dir, PathBuf::from("custom")),
+            DataSettings::Local { site_root } => assert_eq!(site_root, PathBuf::from("custom")),
+            _ => panic!("expected local"),
+        }
+
+        // a `[data]` section without `site_root` still gets a usable default
+        let no_root: Settings = Config::builder()
+            .add_source(config::File::from_str(
+                "[data]\npublisher = \"local\"",
+                config::FileFormat::Toml,
+            ))
+            .build()
+            .unwrap()
+            .try_deserialize()
+            .unwrap();
+        match no_root.data {
+            DataSettings::Local { site_root } => {
+                assert_eq!(site_root, PathBuf::from("ui/public"))
+            }
             _ => panic!("expected local"),
         }
 
         let oss: Settings = Config::builder()
             .add_source(config::File::from_str(
-                "[data]\npublisher = \"oss\"\nroot = \"r\"\nendpoint = \"e\"\nbucket = \"b\"\naccess_key_id = \"k\"\naccess_key_secret = \"s\"",
+                "[data]\npublisher = \"oss\"\nsite_root = \"wfh-site\"\nendpoint = \"e\"\nbucket = \"b\"\naccess_key_id = \"k\"\naccess_key_secret = \"s\"",
                 config::FileFormat::Toml,
             ))
             .build()
             .unwrap()
             .try_deserialize()
             .unwrap();
-        assert!(matches!(oss.data, DataSettings::Oss { .. }));
+        match oss.data {
+            DataSettings::Oss { site_root, .. } => assert_eq!(site_root, "wfh-site"),
+            _ => panic!("expected oss"),
+        }
 
-        let dev: Settings = Config::builder()
+        // an OSS site at the bucket root uses an empty prefix
+        let oss_root: Settings = Config::builder()
             .add_source(config::File::from_str(
-                "[data]\npublisher = \"dev\"",
+                "[data]\npublisher = \"oss\"\nendpoint = \"e\"\nbucket = \"b\"\naccess_key_id = \"k\"\naccess_key_secret = \"s\"",
                 config::FileFormat::Toml,
             ))
             .build()
             .unwrap()
             .try_deserialize()
             .unwrap();
-        match dev.data {
-            DataSettings::Dev { dir } => assert_eq!(dir, PathBuf::from("ui/public/data")),
-            _ => panic!("expected dev"),
+        match oss_root.data {
+            DataSettings::Oss { site_root, .. } => assert!(site_root.is_empty()),
+            _ => panic!("expected oss"),
         }
     }
 
     #[test]
     fn data_follows_ui() {
-        assert!(matches!(
-            DataSettings::for_ui(&UiSettings::Embed),
-            DataSettings::Local { .. }
-        ));
-        assert!(matches!(
-            DataSettings::for_ui(&UiSettings::Local {
-                path: "ui/dist".into()
-            }),
-            DataSettings::Dev { .. }
-        ));
-        assert!(matches!(
-            DataSettings::for_ui(&UiSettings::None),
-            DataSettings::Local { .. }
-        ));
+        // the dev server serves the Vite public directory
+        match DataSettings::for_ui(&UiSettings::Local {
+            path: "ui/dist".into(),
+        }) {
+            DataSettings::Local { site_root } => assert_eq!(site_root, PathBuf::from("ui/public")),
+            _ => panic!("expected local"),
+        }
+        // the built UI, and therefore the embedded one, lives in ui/dist
+        for ui in [UiSettings::Embed, UiSettings::None] {
+            match DataSettings::for_ui(&ui) {
+                DataSettings::Local { site_root } => {
+                    assert_eq!(site_root, PathBuf::from("ui/dist"))
+                }
+                _ => panic!("expected local"),
+            }
+        }
     }
 }

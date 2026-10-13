@@ -196,6 +196,13 @@
   .searchbox:focus-visible { @apply outline-2 outline-accent outline-offset-2; }
   .kbd { @apply font-mono text-[11px] px-1.5 py-0.5 border border-border rounded-sm text-muted; }
   .searchbox .kbd { @apply ml-auto; }
+  /* game language picker — sits next to the theme toggle */
+  .lang-picker { @apply inline-flex h-9 items-center gap-2 rounded-md border border-border bg-surface pl-2.5 pr-2 text-muted transition-colors duration-150; }
+  .lang-picker:hover { @apply border-border-hover bg-fg-soft; }
+  .lang-picker:focus-within { @apply border-accent ring-2 ring-accent-soft; }
+  .lang-picker svg { @apply size-[15px] shrink-0; }
+  .lang-select { @apply cursor-pointer border-0 bg-transparent text-[13px] text-fg outline-none; }
+  .lang-select:disabled { @apply cursor-progress text-muted; }
   .content { @apply p-7; }
   .view { @apply hidden; }
   .view.active { @apply block; }
@@ -746,6 +753,7 @@
   .sidebar-foot { @apply flex-col items-start justify-start; }
   .hamburger { @apply inline-grid size-11; }
   .theme-toggle { @apply size-11; }
+  .lang-picker { @apply h-11 shrink-0; }
   .topbar { @apply px-4 py-2.5 gap-2.5 flex-nowrap; }
   .crumb { @apply flex-[1_1_auto] min-w-0 overflow-hidden whitespace-nowrap text-ellipsis; }
   .searchbox { @apply min-w-0 flex-[0_1_auto] ml-auto min-h-11; }

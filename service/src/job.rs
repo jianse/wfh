@@ -293,7 +293,7 @@ fn job_conf_for(name: &str) -> JobConf {
             interval_secs: o.interval_secs.unwrap_or(interval_secs),
             retry_policy: o.retry_policy.unwrap_or(retry_policy),
             max_retries: o.max_retries.unwrap_or(max_retries),
-            timeout_secs: o.interval_secs.unwrap_or(timeout_secs),
+            timeout_secs: o.timeout_secs.unwrap_or(timeout_secs),
             enabled: o.enabled,
         },
         None => JobConf {

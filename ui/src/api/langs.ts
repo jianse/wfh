@@ -6,10 +6,16 @@ export interface LangItem {
 }
 
 /** 分页读取语言词条（后端 page 从 0 开始） */
-export async function list_langs(page: number, page_size: number): Promise<BizResp<Page<LangItem>>> {
-  const { data } = await http.get<BizResp<Page<LangItem>>>('/v1/authed/raw_world_state/deps/langs', {
-    params: { page, page_size }
-  })
+export async function list_langs(
+  page: number,
+  page_size: number,
+): Promise<BizResp<Page<LangItem>>> {
+  const { data } = await http.get<BizResp<Page<LangItem>>>(
+    '/v1/authed/raw_world_state/deps/langs',
+    {
+      params: { page, page_size },
+    },
+  )
   return data
 }
 
@@ -17,11 +23,14 @@ export async function list_langs(page: number, page_size: number): Promise<BizRe
 export async function search_langs(
   q: string,
   page: number,
-  page_size: number
+  page_size: number,
 ): Promise<BizResp<Page<LangItem>>> {
-  const { data } = await http.get<BizResp<Page<LangItem>>>('/v1/authed/raw_world_state/deps/langs/search', {
-    params: { q, page, page_size }
-  })
+  const { data } = await http.get<BizResp<Page<LangItem>>>(
+    '/v1/authed/raw_world_state/deps/langs/search',
+    {
+      params: { q, page, page_size },
+    },
+  )
   return data
 }
 
@@ -40,6 +49,16 @@ export async function remove_lang_item(unique_name: string) {
   await http.delete(`/v1/authed/raw_world_state/deps/lang/${encodeURIComponent(unique_name)}`)
 }
 
+/** 从游戏 CDN 重新生成 WeGame 中文语言表并覆写 data/lang.cn_zh.json，返回词条数量 */
+export async function generate_langs(): Promise<number> {
+  const { data } = await http.post<BizResp<number>>(
+    '/v1/authed/raw_world_state/deps/langs/generate',
+    null,
+    { timeout: 180000 },
+  )
+  return data.data
+}
+
 /** 上传 JSON（扁平 { key: value }）整体覆写语言表；onProgress 回调 0~1 的进度 */
 export async function upload_langs(file: File, onProgress?: (pct: number) => void) {
   const form = new FormData()
@@ -50,6 +69,6 @@ export async function upload_langs(file: File, onProgress?: (pct: number) => voi
     onUploadProgress: (e) => {
       const total = e.total ?? 0
       if (total > 0) onProgress?.((e.loaded ?? 0) / total)
-    }
+    },
   })
 }

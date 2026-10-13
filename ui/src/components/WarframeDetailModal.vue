@@ -1,12 +1,9 @@
 <script setup lang="ts">
 import { WF_CAT_LABEL } from '@/lib/utils'
-import { useI18n } from 'vue-i18n'
 import type { Warframe } from '@/util/localDB'
 
 defineProps<{ warframe: Warframe }>()
 const emit = defineEmits<{ close: [] }>()
-
-const { t } = useI18n()
 </script>
 
 <template>
@@ -17,11 +14,11 @@ const { t } = useI18n()
         <div class="row-between">
           <h3 class="h3">
             <span class="wf-cat wf-cat-inline">{{ WF_CAT_LABEL[warframe.productCategory] || '' }}</span
-            ><string-with-icon :text="t(warframe.name)" />
+            ><string-with-icon :text="warframe.name" />
           </h3>
           <button class="btn btn-ghost modal-close" id="wf-close" @click="emit('close')">关闭</button>
         </div>
-        <p class="wf-desc wf-desc-full"><string-with-icon :text="t(warframe.description)" /></p>
+        <p class="wf-desc wf-desc-full"><string-with-icon :text="warframe.description" /></p>
         <div class="d-stats">
           <div class="d-stat">
             <div class="d-val num">{{ warframe.health }}</div>

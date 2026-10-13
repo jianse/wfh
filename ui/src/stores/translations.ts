@@ -16,8 +16,15 @@ async function init() {
 export const useTransStore = defineStore('translations', () => {
   const { state } = useAsyncState(init, new Map())
 
+  /**
+   * A manually written correction for `uniqueName` + `prop`, if there is one.
+   *
+   * This is all `wf_t` still contributes: the game text itself comes from the
+   * selected game language table, which `util/localDB.ts` has already applied
+   * to every dataset. Callers keep writing `wf_t(uniqueName, 'name') || item.name`,
+   * and `item.name` is the text in the selected game language.
+   */
   function wf_t(uniqueName: string, prop: string = 'name'): string | undefined {
-    // console.log('t?')
     return state.value.get(uniqueName + '@' + prop)
   }
 

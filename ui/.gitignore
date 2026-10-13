@@ -28,7 +28,9 @@ coverage
 *.sw?
 
 *.tsbuildinfo
+# generated site files (export data set + game language tables)
 public/data
+public/locale
 public/data2
 cache
 

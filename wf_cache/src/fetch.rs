@@ -1,11 +1,12 @@
-//! Download and decode the in-game language table (`/Languages.bin`) from the
-//! CN game CDN.
+//! Download and decode the in-game language table (`/Languages.bin`) from a
+//! game CDN (CN/wegame or international/Steam), see [`GameLang`].
 //!
 //! This mirrors what the game client (and the reference `warframe-cache-tools`
 //! implementation) does:
 //!
 //! 1. fetch the tiny meta manifest `/H.Cache.bin` (from the `origin` host with
-//!    a random nonce to bust the CDN cache) and locate `/B.Cache.Windows_zh.bin`,
+//!    a random nonce to bust the CDN cache) and locate the Windows manifest for
+//!    the requested language (`/B.Cache.Windows_zh.bin`, `..._en.bin`),
 //! 2. fetch that Windows manifest and locate `/Languages.bin`,
 //! 3. fetch `/Languages.bin` (SHCC + Oodle) and decode its `H` chunk.
 //!
@@ -32,20 +33,89 @@ use crate::decode_languages;
 use crate::error::CacheErr;
 use crate::error::CacheResult;
 
-/// Base URL of the CN game CDN.
-const CDN_BASE: &str = "https://content-zhpt.wf.qq.com";
+/// Base URL of the CN (wegame) game CDN.
+pub const CN_CDN_BASE: &str = "https://content-zhpt.wf.qq.com";
+
+/// Base URL of the international (Steam / Digital Extremes) game CDN.
+pub const INTL_CDN_BASE: &str = "https://content.warframe.com";
 
 /// Meta manifest that points at the per-platform manifests.
 const META_MANIFEST: &str = "/H.Cache.bin";
 
-/// Windows manifest for the language we want.
-const WINDOWS_MANIFEST: &str = "/B.Cache.Windows_zh.bin";
-
-/// Language suffix used for the `/Languages.bin` request path.
-const LANG_SUFFIX: &str = "_zh";
-
 /// The file we actually decode.
 const LANG_FILE: &str = "/Languages.bin";
+
+/// A game client language variant: which CDN serves it and which language
+/// suffix its manifests and `/Languages.bin` request path use.
+///
+/// The WeGame (Tencent) client and the international (Steam / Digital
+/// Extremes) client have separate CDNs *and* separate Chinese tables, so
+/// Chinese alone does not identify a table.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum GameLang {
+    /// WeGame (Tencent) / CN client, Chinese.
+    CnZh,
+    /// International client, Chinese.
+    IntlZh,
+    /// International client, English.
+    IntlEn,
+}
+
+impl GameLang {
+    /// Every supported game language, in display order.
+    pub const ALL: [GameLang; 3] = [GameLang::CnZh, GameLang::IntlZh, GameLang::IntlEn];
+
+    /// Stable identifier used in cache paths, published file names and API
+    /// payloads.
+    pub const fn id(self) -> &'static str {
+        match self {
+            GameLang::CnZh => "cn_zh",
+            GameLang::IntlZh => "intl_zh",
+            GameLang::IntlEn => "intl_en",
+        }
+    }
+
+    /// Human readable label.
+    pub const fn label(self) -> &'static str {
+        match self {
+            GameLang::CnZh => "WeGame 中文",
+            GameLang::IntlZh => "国际服中文",
+            GameLang::IntlEn => "国际服英文",
+        }
+    }
+
+    /// The CDN serving this client's resources.
+    pub const fn cdn_base(self) -> &'static str {
+        match self {
+            GameLang::CnZh => CN_CDN_BASE,
+            GameLang::IntlZh | GameLang::IntlEn => INTL_CDN_BASE,
+        }
+    }
+
+    /// Language suffix of the manifests and of the `Languages.bin` path.
+    pub const fn suffix(self) -> &'static str {
+        match self {
+            GameLang::CnZh | GameLang::IntlZh => "zh",
+            GameLang::IntlEn => "en",
+        }
+    }
+
+    /// The per-platform Windows manifest holding the language file hash.
+    pub fn windows_manifest(self) -> String {
+        format!("/B.Cache.Windows_{}.bin", self.suffix())
+    }
+
+    /// File name this language's table is persisted and published under,
+    /// e.g. `lang.intl_en.json`.
+    pub fn table_file_name(self) -> String {
+        format!("lang.{}.json", self.id())
+    }
+
+    /// Parse an [`GameLang::id`] back into a variant.
+    pub fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|lang| lang.id() == id)
+    }
+}
 
 /// Placeholder hash used when the (changing) meta manifest is requested.
 const SENTINEL_HASH: &str = "---------------------w";
@@ -58,29 +128,34 @@ const TYPE_BIN: &str = "2C";
 /// short timeout of the shared client.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
 
-/// Download and decode the CN language table.
+/// Download and decode the language table of `lang`.
 ///
 /// Returns the decoded `key -> text` map, sorted by key. The Windows manifest
-/// hash and the downloaded `/Languages.bin` are cached inside `cache_dir`.
+/// hash and the downloaded `/Languages.bin` are cached inside `cache_dir`, so
+/// an unchanged game version is not downloaded again. Use one `cache_dir` per
+/// [`GameLang`]; the file names inside it are keyed by that language anyway.
 pub async fn fetch_languages<P: AsRef<Path>>(
     client: &Client,
     cache_dir: P,
+    lang: GameLang,
 ) -> CacheResult<IndexMap<String, String>> {
     let cache_dir = cache_dir.as_ref();
     std::fs::create_dir_all(cache_dir)?;
 
-    let win_hash_file = cache_dir.join("windows.hash");
-    let lang_file = cache_dir.join("Languages.bin_zh");
+    let base_url = lang.cdn_base();
+    let windows_manifest = lang.windows_manifest();
+    let win_hash_file = cache_dir.join(format!("windows.{}.hash", lang.id()));
+    let lang_file = cache_dir.join(format!("Languages.bin.{}", lang.id()));
 
     // 1. meta manifest (tiny, always fetched via origin to avoid a stale CDN copy)
     let nonce = rand::random::<u32>();
     let meta_url =
-        format!("{CDN_BASE}/origin/{nonce:08X}/0{META_MANIFEST}!{TYPE_MANIFEST}_{SENTINEL_HASH}");
+        format!("{base_url}/origin/{nonce:08X}/0{META_MANIFEST}!{TYPE_MANIFEST}_{SENTINEL_HASH}");
 
     let meta = parse_manifest(&decode_shcc(&download(client, &meta_url).await?)?)?;
     let win_hash = *meta
-        .get(WINDOWS_MANIFEST)
-        .ok_or_else(|| CacheErr::InvalidIndex(WINDOWS_MANIFEST.to_owned()))?;
+        .get(&windows_manifest)
+        .ok_or_else(|| CacheErr::InvalidIndex(windows_manifest.clone()))?;
 
     // 2. reuse the cached Languages.bin when the Windows manifest is unchanged
     if lang_file.exists()
@@ -92,7 +167,7 @@ pub async fn fetch_languages<P: AsRef<Path>>(
 
     // 3. Windows manifest -> `/Languages.bin` hash
     let win_url = format!(
-        "{CDN_BASE}/0{WINDOWS_MANIFEST}!{TYPE_MANIFEST}_{}",
+        "{base_url}/0{windows_manifest}!{TYPE_MANIFEST}_{}",
         b64m_encode(&win_hash)
     );
     let win = parse_manifest(&decode_shcc(&download(client, &win_url).await?)?)?;
@@ -102,7 +177,8 @@ pub async fn fetch_languages<P: AsRef<Path>>(
 
     // 4. Languages.bin
     let lang_url = format!(
-        "{CDN_BASE}/0{LANG_SUFFIX}{LANG_FILE}!{TYPE_BIN}_{}",
+        "{base_url}/0_{}{LANG_FILE}!{TYPE_BIN}_{}",
+        lang.suffix(),
         b64m_encode(&lang_hash)
     );
     let lang_raw = download(client, &lang_url).await?;
@@ -263,8 +339,30 @@ mod tests {
     async fn test_manifest_chain() -> eyre::Result<()> {
         let client = Client::new();
         let cache_dir = std::path::PathBuf::from("../cache/temp/lang");
-        let langs = fetch_languages(&client, &cache_dir).await?;
+        let langs = fetch_languages(&client, &cache_dir, GameLang::CnZh).await?;
         println!("decoded {} language entries", langs.len());
+        assert!(!langs.is_empty());
+        Ok(())
+    }
+
+    #[tokio::test]
+    #[ignore = "network + needs the Oodle native library"]
+    async fn test_intl_manifest_chain() -> eyre::Result<()> {
+        let client = Client::new();
+        let cache_dir = std::path::PathBuf::from("../cache/temp/lang_intl");
+        let langs = fetch_languages(&client, &cache_dir, GameLang::IntlZh).await?;
+        println!("decoded {} intl language entries", langs.len());
+        assert!(!langs.is_empty());
+        Ok(())
+    }
+
+    #[tokio::test]
+    #[ignore = "network + needs the Oodle native library"]
+    async fn test_intl_en_manifest_chain() -> eyre::Result<()> {
+        let client = Client::new();
+        let cache_dir = std::path::PathBuf::from("../cache/temp/lang_intl_en");
+        let langs = fetch_languages(&client, &cache_dir, GameLang::IntlEn).await?;
+        println!("decoded {} intl english entries", langs.len());
         assert!(!langs.is_empty());
         Ok(())
     }

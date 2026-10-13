@@ -13,17 +13,23 @@ import {
   new_lang_item,
   update_lang_item,
   remove_lang_item,
+  generate_langs,
   upload_langs,
-  type LangItem
+  type LangItem,
 } from '@/api/langs'
+import { generate_all_game_langs } from '@/api/gameLangs'
+import { useGameLangStore } from '@/stores/gameLang'
 
 const ui = useUiStore()
+const gameLang = useGameLangStore()
 
 const page = ref(1)
 const size = ref(50)
 const total = ref(0)
 const rows = ref<LangItem[]>([])
 const loading = ref(false)
+const generating = ref(false)
+const generatingAll = ref(false)
 const query = ref('')
 
 const emptyText = computed(() => (query.value.trim() ? '没有匹配的词条。' : '暂无词条。'))
@@ -86,7 +92,7 @@ function openEdit(item: LangItem) {
       await update_lang_item(it)
       ui.toast('ok', '已保存', `「${it.unique_name}」已更新。`)
       await load()
-    }
+    },
   })
 }
 
@@ -98,7 +104,7 @@ function openCreate() {
       ui.toast('ok', '已创建', `「${it.unique_name}」已新增。`)
       page.value = 1
       await load()
-    }
+    },
   })
 }
 
@@ -123,8 +129,62 @@ function openUpload() {
       ui.toast('ok', '覆写完成', `已写入 ${Object.keys(data).length} 条词条。`)
       page.value = 1
       await load()
-    }
+    },
   })
+}
+
+function generateFromGame() {
+  ui.askConfirm(
+    '从游戏生成语言表',
+    '将从游戏 CDN 拉取最新语言包并整体覆盖当前语言表（data/lang.cn_zh.json），可能耗时较久。确定继续？',
+    async () => {
+      generating.value = true
+      try {
+        const count = await generate_langs()
+        ui.toast('ok', '生成完成', `已写入 ${count} 条词条。`)
+        page.value = 1
+        await load()
+      } catch {
+        ui.toast('err', '生成失败', '无法从游戏 CDN 生成语言表。')
+      } finally {
+        generating.value = false
+      }
+    },
+  )
+}
+
+/**
+ * Regenerate every game language table (WeGame Chinese, international Chinese
+ * and international English) from the game CDNs.
+ *
+ * This page only edits the canonical WeGame Chinese table; the other two are
+ * generated here and then selectable in the topbar language picker.
+ */
+function generateAllGameLangs() {
+  ui.askConfirm(
+    '生成全部游戏语言表',
+    '将从三个游戏 CDN 分别拉取 WeGame 中文、国际服中文、国际服英文语言包并覆写对应的语言表，耗时较久。确定继续？',
+    async () => {
+      generatingAll.value = true
+      try {
+        const res = await generate_all_game_langs()
+        const parts = Object.entries(res).map(([id, n]) => `${id} ${n} 条`)
+        if (parts.length) {
+          ui.toast('ok', '生成完成', parts.join('、'))
+        } else {
+          ui.toast('err', '生成失败', '三个游戏 CDN 均未返回语言表，请查看服务端日志。')
+        }
+        // let the topbar picker pick up the newly available languages
+        await gameLang.loadOptions()
+        page.value = 1
+        await load()
+      } catch {
+        ui.toast('err', '生成失败', '无法从游戏 CDN 生成语言表。')
+      } finally {
+        generatingAll.value = false
+      }
+    },
+  )
 }
 </script>
 
@@ -133,7 +193,10 @@ function openUpload() {
     <div class="page-head">
       <p class="eyebrow">管理后台 · 语言管理</p>
       <h1 class="h2">语言管理</h1>
-      <p class="lead">维护游戏语言词条（当前仅支持简体中文）。支持分页浏览、单条新增/编辑/删除，或上传 JSON 整体覆写。</p>
+      <p class="lead">
+        维护 WeGame 中文游戏语言词条，支持分页浏览、单条新增/编辑/删除，或上传 JSON
+        整体覆写。国际服中文、国际服英文两套语言表由游戏 CDN 生成，只读。
+      </p>
     </div>
 
     <div class="page-tools">
@@ -144,8 +207,28 @@ function openUpload() {
         @input="onSearchInput"
         @clear="onClearInput"
       />
-      <button class="btn btn-secondary" id="lang-refresh" :disabled="loading" @click="refresh">刷新</button>
-      <button class="btn btn-primary" id="lang-create" :disabled="loading" @click="openCreate">新增词条</button>
+      <button class="btn btn-secondary" id="lang-refresh" :disabled="loading" @click="refresh">
+        刷新
+      </button>
+      <button
+        class="btn btn-secondary"
+        id="lang-generate"
+        :disabled="loading || generating"
+        @click="generateFromGame"
+      >
+        {{ generating ? '生成中…' : '从游戏生成' }}
+      </button>
+      <button
+        class="btn btn-secondary"
+        id="lang-generate-all"
+        :disabled="loading || generatingAll"
+        @click="generateAllGameLangs"
+      >
+        {{ generatingAll ? '生成中…' : '生成全部游戏语言' }}
+      </button>
+      <button class="btn btn-primary" id="lang-create" :disabled="loading" @click="openCreate">
+        新增词条
+      </button>
       <button class="btn btn-secondary" id="lang-upload" :disabled="loading" @click="openUpload">
         上传 JSON 覆写
       </button>

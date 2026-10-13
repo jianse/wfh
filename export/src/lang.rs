@@ -30,7 +30,7 @@ pub enum ReplaceFailureReason {
     NoMapping,
     /// the wire map maps the prop to the `[?]` placeholder
     NoKey,
-    /// a language key exists but `data/lang.json` has no text for it
+    /// a language key exists but the language table has no text for it
     NoTranslation,
 }
 

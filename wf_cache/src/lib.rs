@@ -15,6 +15,9 @@ mod fetch;
 mod languages;
 
 pub use error::CacheErr;
+pub use fetch::CN_CDN_BASE;
+pub use fetch::GameLang;
+pub use fetch::INTL_CDN_BASE;
 pub use fetch::fetch_languages;
 pub use languages::decode as decode_languages;
 

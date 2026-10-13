@@ -10,6 +10,20 @@ import { duplexPair } from 'node:stream'
 
 const DIST_DIR = 'dist'
 
+/**
+ * Bucket prefix the site is served from.
+ *
+ * Keep it in sync with the backend's `[data] site_root`, so the data it uploads
+ * to `<site_root>/data/...` lines up with the rest of the site. An empty value
+ * means the site lives at the bucket root.
+ */
+const SITE_ROOT = String(CONFIG.siteRoot || '').replace(/^\/+|\/+$/g, '')
+
+/** Object key of a file of the built UI. */
+function siteKey(name) {
+  return SITE_ROOT ? `${SITE_ROOT}/${name}` : name
+}
+
 const store = new OSS(CONFIG)
 
 // const objs = await store.list()
@@ -23,7 +37,7 @@ async function walk(root, walkFn) {
     const stats = await fs.stat(itemPath)
 
     if (stats.isDirectory()) {
-      walk(itemPath, walkFn)
+      await walk(itemPath, walkFn)
     } else {
       await walkFn(itemPath)
     }
@@ -43,9 +57,9 @@ async function doGzip(path, dest) {
  * @param {string} path
  */
 async function onFile(path) {
-  const ossKey = path.replace('dist/', '')
-  if (path.startsWith('dist/data/')) {
-    // data json files are going to be gzip
+  const ossKey = siteKey(path.replace('dist/', ''))
+  if (path.startsWith('dist/data/') || path.startsWith('dist/locale/')) {
+    // generated site files (export data set + language tables) are gzipped
     // console.log('visit path :', path)
     const [rx, tx] = duplexPair()
     doGzip(path, rx)
