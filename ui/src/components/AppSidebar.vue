@@ -1,13 +1,31 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
+import { useGameLangStore } from '@/stores/gameLang'
+import { useThemeStore } from '@/stores/theme'
+import { switchGameLang } from '@/lib/gameLang'
 import { wfhName } from '@/router/wfh'
 import { fmt } from '@/lib/utils'
 import { useOCounts, type StoreName } from '@/util/localDB'
 
 const auth = useAuthStore()
+const gameLang = useGameLangStore()
+const theme = useThemeStore()
 
 const counts = useOCounts()
+
+/**
+ * Switch the game language from the drawer.
+ *
+ * On failure the `<select>` is put back to the language that is actually in use,
+ * so it never claims a language that is not being displayed.
+ */
+async function onLangChange(e: Event) {
+  const el = e.target as HTMLSelectElement
+  const previous = gameLang.current
+  if (el.value === previous) return
+  if (!(await switchGameLang(el.value))) el.value = previous
+}
 
 interface DbNavItem {
   view: string
@@ -233,10 +251,46 @@ const adminItems = computed(() => {
     </nav>
 
     <div class="sidebar-foot">
-      <!-- <RouterLink class="nav-item" :to="{ name: 'home' }">
-        <span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 6l-6 6 6 6" /><path d="M20 12H4" /></svg></span>
-        <span>返回主应用</span>
-      </RouterLink> -->
+      <!-- On narrow screens the theme and game language controls live here
+           instead of the topbar, which keeps the bar to navigation and search. -->
+      <div class="side-settings">
+        <button
+          class="side-ctl"
+          id="drawer-theme-toggle"
+          type="button"
+          :aria-pressed="theme.isDark ? 'true' : 'false'"
+          :aria-label="theme.isDark ? '切换到浅色模式' : '切换到深色模式'"
+          :title="theme.isDark ? '切换到浅色模式' : '切换到深色模式'"
+          data-od-id="drawer-theme-toggle"
+          @click="theme.toggle()"
+        >
+          <svg v-if="theme.isDark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.3A8.5 8.5 0 1 1 9.7 3.5a6.8 6.8 0 0 0 10.8 10.8z" /></svg>
+          <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" /></svg>
+          <span>{{ theme.isDark ? '深色模式' : '浅色模式' }}</span>
+        </button>
+
+        <label
+          class="side-ctl side-lang"
+          title="游戏语言：切换战甲、武器、Mod、遗物等名称与描述的语言"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3c2.6 3 2.6 15 0 18M12 3c-2.6 3-2.6 15 0 18" /></svg>
+          <select
+            class="side-select"
+            id="drawer-lang-select"
+            aria-label="游戏语言"
+            :value="gameLang.current"
+            :disabled="gameLang.loading"
+            :aria-busy="gameLang.loading ? 'true' : 'false'"
+            data-od-id="drawer-lang-select"
+            @change="onLangChange"
+          >
+            <option v-for="o in gameLang.options" :key="o.id" :value="o.id" :disabled="!o.available">
+              {{ o.label }}{{ o.available ? '' : '（未生成）' }}
+            </option>
+          </select>
+        </label>
+      </div>
+
       <div class="sync-line"><span class="status-dot"></span> 数据已同步</div>
       <div class="meta">版本 2026.09 · 官方导出</div>
     </div>

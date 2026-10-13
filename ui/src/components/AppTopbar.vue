@@ -6,7 +6,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useGameLangStore } from '@/stores/gameLang'
 import { useThemeStore } from '@/stores/theme'
 import { useUiStore } from '@/stores/ui'
-import { i18n } from '@/i18n'
+import { switchGameLang } from '@/lib/gameLang'
 import { logoutAndRedirect } from '@/lib/logout'
 import SearchModal from '@/components/SearchModal.vue'
 
@@ -23,26 +23,17 @@ const acctRoot = ref<HTMLElement | null>(null)
 const crumb = computed(() => titleFor(route.name))
 
 /**
- * Switch the game data language and swap the vue-i18n table behind it.
+ * Switch from the topbar's `<select>` (wide screens; the drawer owns the narrow
+ * ones).
  *
- * On failure the control is put back to the language that is actually in use,
- * so it never claims a language that is not being displayed.
+ * On failure the control is put back to the language that is actually in use, so
+ * it never claims a language that is not being displayed.
  */
 async function onLangChange(e: Event) {
   const el = e.target as HTMLSelectElement
   const previous = gameLang.current
   if (el.value === previous) return
-  try {
-    await gameLang.select(el.value, i18n)
-    ui.toast(
-      'ok',
-      '游戏语言已切换',
-      `战甲、武器、Mod、遗物等名称现在显示为「${gameLang.optionFor(el.value).label}」。`,
-    )
-  } catch (err) {
-    el.value = previous
-    ui.toast('err', '游戏语言切换失败', gameLang.error || String(err))
-  }
+  if (!(await switchGameLang(el.value))) el.value = previous
 }
 
 function onDocClick(e: MouseEvent) {

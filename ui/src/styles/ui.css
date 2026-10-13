@@ -196,13 +196,24 @@
   .searchbox:focus-visible { @apply outline-2 outline-accent outline-offset-2; }
   .kbd { @apply font-mono text-[11px] px-1.5 py-0.5 border border-border rounded-sm text-muted; }
   .searchbox .kbd { @apply ml-auto; }
-  /* game language picker — sits next to the theme toggle */
-  .lang-picker { @apply inline-flex h-9 items-center gap-2 rounded-md border border-border bg-surface pl-2.5 pr-2 text-muted transition-colors duration-150; }
+  /* game language picker — wide screens keep it next to the theme toggle */
+  .lang-picker { @apply inline-flex h-9 min-w-0 items-center gap-2 rounded-md border border-border bg-surface pl-2.5 pr-2 text-muted transition-colors duration-150; }
   .lang-picker:hover { @apply border-border-hover bg-fg-soft; }
   .lang-picker:focus-within { @apply border-accent ring-2 ring-accent-soft; }
   .lang-picker svg { @apply size-[15px] shrink-0; }
-  .lang-select { @apply cursor-pointer border-0 bg-transparent text-[13px] text-fg outline-none; }
+  .lang-select { @apply min-w-0 cursor-pointer border-0 bg-transparent text-[13px] text-fg outline-none; }
   .lang-select:disabled { @apply cursor-progress text-muted; }
+  /* drawer settings (theme + game language), shown once the topbar goes narrow */
+  .side-settings { @apply hidden w-full flex-col gap-1.5; }
+  .side-ctl { @apply flex w-full min-h-11 items-center gap-2.5 rounded-md border border-border bg-surface px-3 text-[13.5px] text-fg transition-colors duration-150; }
+  .side-ctl:hover { @apply border-border-hover bg-fg-soft; }
+  .side-ctl:focus-visible { @apply outline-2 outline-accent outline-offset-2; }
+  .side-ctl:disabled { @apply opacity-50 cursor-progress; }
+  .side-ctl svg { @apply size-[17px] shrink-0 text-muted; }
+  .side-lang { @apply cursor-pointer; }
+  .side-lang:focus-within { @apply border-accent ring-2 ring-accent-soft; }
+  .side-select { @apply w-full min-w-0 cursor-pointer border-0 bg-transparent text-[13.5px] text-fg outline-none; }
+  .side-select:disabled { @apply cursor-progress text-muted; }
   .content { @apply p-7; }
   .view { @apply hidden; }
   .view.active { @apply block; }
@@ -752,8 +763,10 @@
   .nav-item.active::before { @apply left-0 top-1/2 bottom-auto -translate-y-1/2 w-[3px] h-[18px]; }
   .sidebar-foot { @apply flex-col items-start justify-start; }
   .hamburger { @apply inline-grid size-11; }
-  .theme-toggle { @apply size-11; }
-  .lang-picker { @apply h-11 shrink-0; }
+  /* the drawer carries the theme and game language controls from here on */
+  .theme-toggle { @apply hidden; }
+  .lang-picker { @apply hidden; }
+  .side-settings { @apply flex; }
   .topbar { @apply px-4 py-2.5 gap-2.5 flex-nowrap; }
   .crumb { @apply flex-[1_1_auto] min-w-0 overflow-hidden whitespace-nowrap text-ellipsis; }
   .searchbox { @apply min-w-0 flex-[0_1_auto] ml-auto min-h-11; }
