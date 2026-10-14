@@ -986,9 +986,7 @@ fn process_recipes(
             let it = arr.get(idx.index).unwrap();
             // set_value(item, "resultItem", json!(it))?;
 
-            let name = it
-                .get("name")
-                .and_then(|e| e.as_str().map(|e| format!("{e} 设计图")));
+            let name = it.get("name");
             set_value(item, "name", json!(name))?;
 
             let description = it.get("description");

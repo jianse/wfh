@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCatalogStore } from '@/stores/catalog'
 import { wfhName } from '@/router/wfh'
+import { blueprintName } from '@/lib/blueprint'
 import { WF_CAT_LABEL } from '@/lib/utils'
 import { useTransStore } from '@/stores/translations'
 import {
@@ -61,7 +62,11 @@ const INDEX = computed<SearchRow[]>(() => {
   for (const r of resources.value)
     rows.push({ cat: '资源', name: wf_t(r.uniqueName, 'name') || r.name, view: 'resources' })
   for (const r of recipes.value)
-    rows.push({ cat: '配方', name: wf_t(r.uniqueName, 'name') || r.name, view: 'recipes' })
+    rows.push({
+      cat: '配方',
+      name: wf_t(r.uniqueName, 'name') || blueprintName(r.name),
+      view: 'recipes'
+    })
   return rows
 })
 
