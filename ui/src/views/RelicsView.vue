@@ -2,20 +2,19 @@
 import { computed, ref } from 'vue'
 import { isDefaultRelicRefine, useORelics } from '@/util/localDB'
 import { useCatalogStore } from '@/stores/catalog'
-import { useRelicRows, type RelicRefine, type RelicRow } from '@/lib/relic'
+import { RELIC_TIERS, useRelicRows, type RelicRefine, type RelicRow } from '@/lib/relic'
 import RelicCard from '@/components/RelicCard.vue'
 
 const catalog = useCatalogStore()
 const relics = useORelics()
 
+/**
+ * 纪元筛选：`cat` 用代号（`T1`…`T5`），`label` 只用于显示。
+ */
 const tier = ref('Any')
 const TABS = [
   { cat: 'Any', label: '全部' },
-  { cat: 'T1', label: '古纪' },
-  { cat: 'T2', label: '前纪' },
-  { cat: 'T3', label: '中纪' },
-  { cat: 'T4', label: '后纪' },
-  { cat: 'T5', label: '安魂' },
+  ...RELIC_TIERS.map((t) => ({ cat: t.code, label: t.label })),
 ]
 
 /**

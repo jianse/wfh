@@ -308,11 +308,11 @@
   .db-card[data-rarity='uncommon']  { --r: var(--color-rarity-uncommon); }
   .db-card[data-rarity='rare']      { --r: var(--color-rarity-rare); }
   .db-card[data-rarity='legendary'] { --r: var(--color-rarity-legendary); }
-  .db-card[data-tier='古纪'] { --r: var(--color-tier-lith); }
-  .db-card[data-tier='前纪'] { --r: var(--color-tier-meso); }
-  .db-card[data-tier='中纪'] { --r: var(--color-tier-neo); }
-  .db-card[data-tier='后纪'] { --r: var(--color-tier-axi); }
-  .db-card[data-tier='安魂'] { --r: var(--color-tier-requiem); }
+  .db-card[data-tier='T1'] { --r: var(--color-tier-lith); }
+  .db-card[data-tier='T2'] { --r: var(--color-tier-meso); }
+  .db-card[data-tier='T3'] { --r: var(--color-tier-neo); }
+  .db-card[data-tier='T4'] { --r: var(--color-tier-axi); }
+  .db-card[data-tier='T5'] { --r: var(--color-tier-requiem); }
   .db-art { @apply block w-full aspect-[7/12] object-contain bg-fg-soft p-2; }
   .db-media.icon { @apply grid place-items-center bg-[color-mix(in_oklch,var(--r,var(--border))_10%,var(--fg-soft))] py-3.5; }
   .db-media.icon img { @apply size-[74px] object-contain block; }

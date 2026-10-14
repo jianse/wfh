@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { rarityIcon, type RelicRow } from '@/lib/relic'
+import { rarityIcon, relicTierLabel, type RelicRow } from '@/lib/relic'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 import RelicTransDialog from '@/components/dialogs/RelicTransDialog.vue'
@@ -37,7 +37,7 @@ const isMatched = (uniqueName: string) => props.matched?.has(uniqueName) ?? fals
         <span class="h3">{{ relic.name }}</span>
       </div>
       <div class="db-meta">
-        <span class="db-rarity">{{ relic.tier }} 纪元</span>
+        <span class="db-rarity">{{ relicTierLabel(relic.tier) }} 纪元</span>
       </div>
       <ul class="relic-rewards">
         <li

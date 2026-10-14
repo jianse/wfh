@@ -101,6 +101,15 @@ export function relicRefine(uniqueName: string): RelicRefine {
 }
 
 /**
+ * 从 uniqueName 里读出纪元代号（`T1`…`T5`），读不到返回空串。
+ *
+ * 导出数据里没有纪元字段，只有 `…/Projections/T4VoidProjection…` 这样的名字。
+ */
+export function relicTierCode(uniqueName: string): string {
+  return /\/Projections\/(T\d)/.exec(uniqueName)?.[1] ?? ''
+}
+
+/**
  * 是否是默认展示的那一份遗物（普通）。
  *
  * 优良 / 无暇 / 光辉条目与普通条目内容相同，默认都不重复列出；没有后缀的特殊
@@ -179,6 +188,7 @@ export interface Recipe {
   codexSecret: boolean
   ingredients: Ingredient[]
   secretIngredients: Ingredient[]
+  /** 产物的名字；蓝图名由它套 `BlueprintAndItem` 模板得到（见 `lib/blueprint.ts`） */
   name: string
   description: string
   textureLocation: string
