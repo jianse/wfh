@@ -107,7 +107,7 @@ pub(super) async fn refresh_token(
                     sub: db_user.id,
                     exp: token_valid_until.timestamp() as usize,
                 },
-                &EncodingKey::from_secret(settings::get().auth.token.secret_key.as_ref()),
+                &EncodingKey::from_secret(settings::get().auth.token.secret_key.as_ref())?,
             )?;
             Ok(BizResponse::ok_with(TokenResp {
                 token,
@@ -231,7 +231,7 @@ pub(super) async fn create_token(
                 sub: db_user.id,
                 exp: token_valid_until.timestamp() as usize,
             },
-            &EncodingKey::from_secret(settings::get().auth.token.secret_key.as_ref()),
+            &EncodingKey::from_secret(settings::get().auth.token.secret_key.as_ref())?,
         )?;
         Ok(BizResponse::ok_with(TokenResp {
             token,
@@ -280,7 +280,7 @@ mod tests {
                 sub: 1,
                 exp: UtcDateTime::now().unix_timestamp() as usize + 3600,
             },
-            &EncodingKey::from_secret(SECRET_KEY.as_bytes()),
+            &EncodingKey::from_secret(SECRET_KEY.as_bytes()).unwrap(),
         );
         assert!(token.is_ok());
         println!("{}", token.unwrap());
@@ -296,7 +296,7 @@ mod tests {
         let token = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJpc3N1ZXIiLCJzdWIiOjEsImV4cCI6MTc1NTk0NTkzNH0.YbEf_18IHfRGp9hmeOAWuLvp3vrZD4jzcUAqxNk4XbM";
         let res = jsonwebtoken::decode::<AccessTokenClaims>(
             token,
-            &DecodingKey::from_secret(SECRET_KEY.as_bytes()),
+            &DecodingKey::from_secret(SECRET_KEY.as_bytes()).unwrap(),
             &validation,
         );
 

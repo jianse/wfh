@@ -1,55 +1,10 @@
 use std::collections::HashMap;
 use std::fmt::Display;
+use std::net::IpAddr;
 use std::path::Path;
 use std::path::PathBuf;
 use std::str::FromStr;
 use std::time::Duration;
-
-use backoff::ExponentialBackoff;
-use backoff::backoff::Backoff;
-use base64::Engine;
-use base64::prelude::BASE64_URL_SAFE_NO_PAD;
-use chrono::DateTime;
-use chrono::TimeDelta;
-use chrono::Utc;
-use jsonwebtoken::Algorithm;
-use jsonwebtoken::EncodingKey;
-use jsonwebtoken::Header;
-use jsonwebtoken::jwk::Jwk;
-use jsonwebtoken::jwk::ThumbprintHash;
-use p256::ecdsa::DerSignature;
-use p256::elliptic_curve::Generate;
-use p256::elliptic_curve::zeroize::Zeroizing;
-use p256::pkcs8::DecodePrivateKey;
-use p256::pkcs8::EncodePrivateKey;
-use p256::pkcs8::LineEnding;
-use reqwest::Client;
-use reqwest::Response;
-use reqwest::StatusCode;
-use reqwest::header::ACCEPT_LANGUAGE;
-use reqwest::header::AsHeaderName;
-use reqwest::header::CONTENT_TYPE;
-use reqwest::header::HeaderMap;
-use reqwest::header::HeaderValue;
-use reqwest::header::LOCATION;
-use serde::Deserialize;
-use serde::Serialize;
-use serde_json::json;
-use tokio::time::sleep;
-use tracing::debug;
-use tracing::info;
-use tracing::warn;
-use x509_cert::Certificate;
-use x509_cert::builder::Builder;
-use x509_cert::builder::RequestBuilder;
-use x509_cert::certificate::CertificateInner;
-use x509_cert::der::Encode;
-use x509_cert::der::EncodePem;
-use x509_cert::der::asn1::Ia5String;
-use x509_cert::ext::pkix::SubjectAltName;
-use x509_cert::ext::pkix::name::GeneralName;
-use x509_cert::name::Name;
-use x509_cert::request::CertReq;
 
 pub use crate::authz::Authz;
 pub use crate::authz::Challenge;
@@ -66,6 +21,56 @@ pub use crate::order::NewOrderPayload;
 pub use crate::order::NewOrderRes;
 pub use crate::order::OrderRes;
 pub use crate::order::OrderStatus;
+use backoff::ExponentialBackoff;
+use backoff::backoff::Backoff;
+use base64::Engine;
+use base64::prelude::BASE64_URL_SAFE_NO_PAD;
+use chrono::DateTime;
+use chrono::TimeDelta;
+use chrono::Utc;
+use elliptic_curve::Generate;
+use jsonwebtoken::Algorithm;
+use jsonwebtoken::EncodingKey;
+use jsonwebtoken::Header;
+use jsonwebtoken::jwk::Jwk;
+use jsonwebtoken::jwk::ThumbprintHash;
+use pkcs8::DecodePrivateKey;
+use pkcs8::EncodePrivateKey;
+use pkcs8::LineEnding;
+use reqwest::Client;
+use reqwest::Response;
+use reqwest::StatusCode;
+use reqwest::header::ACCEPT_LANGUAGE;
+use reqwest::header::AsHeaderName;
+use reqwest::header::CONTENT_TYPE;
+use reqwest::header::HeaderMap;
+use reqwest::header::HeaderValue;
+use reqwest::header::LOCATION;
+use serde::Deserialize;
+use serde::Serialize;
+use serde_json::json;
+use signature::Keypair;
+use signature::Signer;
+use spki::DynSignatureAlgorithmIdentifier;
+use spki::EncodePublicKey;
+use spki::SignatureBitStringEncoding;
+use tokio::time::sleep;
+use tracing::debug;
+use tracing::info;
+use tracing::warn;
+use x509_cert::Certificate;
+use x509_cert::builder::Builder;
+use x509_cert::builder::RequestBuilder;
+use x509_cert::certificate::CertificateInner;
+use x509_cert::der::Encode;
+use x509_cert::der::EncodePem;
+use x509_cert::der::asn1::Ia5String;
+use x509_cert::ext::pkix::SubjectAltName;
+use x509_cert::ext::pkix::name::GeneralName;
+use x509_cert::name::Name;
+use x509_cert::request::CertReq;
+use zeroize::Zeroizing;
+// use x509_cert::spki::DynSignatureAlgorithmIdentifier;
 
 pub mod account;
 pub mod authz;
@@ -427,7 +432,7 @@ impl AcmeClient {
         let mut backoff = self.create_backoff();
 
         loop {
-            let jws = crate::jws::create_jwk_jws(
+            let jws = jws::create_jwk_jws(
                 &sk,
                 Some(&payload),
                 &self.directory.new_account,
@@ -562,10 +567,16 @@ impl AcmeClient {
         acc: &LocalAccount,
         domains: &[&str],
     ) -> AcmeResult<NewOrderRes> {
+        let domains = normalize_domains(domains)?;
         let identifiers: Vec<Identifier> = domains
             .iter()
             .map(|domain| Identifier {
-                typ: "dns".to_string(),
+                typ: if domain.parse::<IpAddr>().is_ok() {
+                    "ip"
+                } else {
+                    "dns"
+                }
+                .to_string(),
                 value: domain.to_string(),
             })
             .collect();
@@ -1019,32 +1030,144 @@ fn get_header_str<K: AsHeaderName + Display + Clone>(
         .to_string())
 }
 
+#[deprecated]
 pub fn gen_p256_key() -> p256::SecretKey {
     p256::SecretKey::generate()
 }
 
-/// Converts a P-256 secret key to PKCS#8 PEM format
-pub fn key_to_pkcs8_pem(key: &p256::SecretKey) -> AcmeResult<String> {
+pub fn gen_p384_key() -> p384::SecretKey {
+    p384::SecretKey::generate()
+}
+
+/// Converts an elliptic-curve secret key to PKCS#8 PEM format.
+pub fn key_to_pkcs8_pem(key: &impl EncodePrivateKey) -> AcmeResult<String> {
     Ok(key.to_pkcs8_pem(LineEnding::default())?.to_string())
 }
 
-pub fn make_csr(key: &p256::SecretKey, domains: &[&str]) -> AcmeResult<CertReq> {
-    let primary_domain = domains.first().ok_or(AcmeError::AccountNotExist)?;
+struct CsrParts {
+    subject: Name,
+    sans: Vec<GeneralName>,
+}
 
-    let subject = Name::from_str(&format!("CN={}", primary_domain))?;
+fn csr_parts(domains: &[&str]) -> AcmeResult<CsrParts> {
+    let domains = normalize_domains(domains)?;
+    let primary_domain = domains
+        .first()
+        .ok_or_else(|| AcmeError::InvalidConfig("at least one domain is required".to_string()))?;
 
-    let req_signer = p256::ecdsa::SigningKey::from(key);
-    let mut builder = RequestBuilder::new(subject)?;
-
-    let sans: AcmeResult<Vec<GeneralName>> = domains
+    // X.520 limits the common name to 64 characters. Modern CAs use the SAN,
+    // so omit the CN when the primary domain does not fit. `SubjectAltName`
+    // becomes critical automatically when the subject is empty.
+    let subject = if primary_domain.len() <= 64 {
+        Name::from_str(&format!("CN={}", primary_domain))?
+    } else {
+        warn!(
+            "primary domain is longer than 64 characters; omitting subject CN: {}",
+            primary_domain
+        );
+        Name::default()
+    };
+    let sans = domains
         .iter()
-        .map(|domain| Ok(GeneralName::DnsName(Ia5String::new(domain)?)))
-        .collect();
+        .map(|domain| -> AcmeResult<GeneralName> {
+            match domain.parse::<IpAddr>() {
+                Ok(ip) => Ok(GeneralName::from(ip)),
+                Err(_) => Ok(GeneralName::DnsName(Ia5String::new(domain)?)),
+            }
+        })
+        .collect::<AcmeResult<Vec<_>>>()?;
 
-    builder.add_extension(&SubjectAltName(sans?))?;
+    Ok(CsrParts { subject, sans })
+}
 
-    let cert_req = builder.build::<_, DerSignature>(&req_signer)?;
-    Ok(cert_req)
+pub fn make_csr_with_signer<S, Sig>(signer: &S, domains: &[&str]) -> AcmeResult<CertReq>
+where
+    S: Signer<Sig> + Keypair + DynSignatureAlgorithmIdentifier,
+    S::VerifyingKey: EncodePublicKey,
+    Sig: SignatureBitStringEncoding,
+{
+    let CsrParts { subject, sans } = csr_parts(domains)?;
+
+    let mut builder = RequestBuilder::new(subject)?;
+    builder.add_extension(&SubjectAltName(sans))?;
+
+    Ok(builder.build::<S, Sig>(signer)?)
+}
+
+pub trait CsrKey {
+    fn make_csr(&self, domains: &[&str]) -> AcmeResult<CertReq>;
+}
+
+impl CsrKey for p256::SecretKey {
+    fn make_csr(&self, domains: &[&str]) -> AcmeResult<CertReq> {
+        let signer = p256::ecdsa::SigningKey::from(self);
+        make_csr_with_signer::<_, p256::ecdsa::DerSignature>(&signer, domains)
+    }
+}
+
+impl CsrKey for p384::SecretKey {
+    fn make_csr(&self, domains: &[&str]) -> AcmeResult<CertReq> {
+        let signer = p384::ecdsa::SigningKey::from(self);
+        make_csr_with_signer::<_, p384::ecdsa::DerSignature>(&signer, domains)
+    }
+}
+
+/// Creates a PKCS#10 certificate signing request for the given domains.
+///
+/// Both DNS names and IP addresses are supported. DNS names must be ASCII
+/// (use punycode for internationalized names); wildcard names such as
+/// `*.example.com` are accepted.
+pub fn make_csr(key: &impl CsrKey, domains: &[&str]) -> AcmeResult<CertReq>
+where
+{
+    key.make_csr(domains)
+}
+
+fn normalize_domains<'a>(domains: &[&'a str]) -> AcmeResult<Vec<&'a str>> {
+    let mut unique = Vec::with_capacity(domains.len());
+    for domain in domains {
+        let domain = domain.trim();
+        validate_domain(domain)?;
+        if !unique.iter().any(|existing| *existing == domain) {
+            unique.push(domain);
+        }
+    }
+    Ok(unique)
+}
+
+fn validate_domain(domain: &str) -> AcmeResult<()> {
+    if domain.is_empty() {
+        return Err(AcmeError::InvalidConfig(
+            "domain must not be empty".to_string(),
+        ));
+    }
+
+    if domain.parse::<IpAddr>().is_ok() {
+        return Ok(());
+    }
+
+    if !domain.is_ascii() {
+        return Err(AcmeError::InvalidConfig(format!(
+            "domain must be ASCII (use punycode for IDNs): {domain}"
+        )));
+    }
+
+    let name = domain.strip_prefix("*.").unwrap_or(domain);
+    let valid = !name.is_empty()
+        && !name.starts_with('.')
+        && !name.ends_with('.')
+        && !name.contains("..")
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'.');
+
+    if !valid {
+        return Err(AcmeError::InvalidConfig(format!(
+            "invalid domain name: {domain}"
+        )));
+    }
+
+    Ok(())
 }
 
 #[cfg(test)]
@@ -1061,6 +1184,7 @@ mod tests {
     use axum::routing::get;
     use base64::Engine;
     use base64::prelude::BASE64_URL_SAFE_NO_PAD;
+    use pkcs8::AssociatedOid;
     use tokio::net::TcpListener;
     use tokio::sync::RwLock;
     use tokio::sync::oneshot::Receiver;
@@ -1177,7 +1301,7 @@ mod tests {
             return Err(format!("Unexpected challenge status: {:?}", http_challenge.status).into());
         }
 
-        let key = gen_p256_key();
+        let key = p256::SecretKey::generate();
         let domain_refs: Vec<&str> = domains.iter().map(|s| s.as_ref()).collect();
         let csr = make_csr(&key, &domain_refs)?;
         c.finalize_order(&mut new_order_res, &acc, &csr).await?;
@@ -1231,15 +1355,116 @@ mod tests {
         Ok(())
     }
 
+    fn csr_san_names(csr: &CertReq) -> Vec<GeneralName> {
+        use x509_cert::der::Decode;
+        use x509_cert::ext::pkix::SubjectAltName;
+        use x509_cert::request::ExtensionReq;
+
+        let attribute = csr
+            .info
+            .attributes
+            .iter()
+            .find(|attribute| attribute.oid == ExtensionReq::OID)
+            .expect("extensionRequest attribute");
+
+        let extension_req = attribute.values.as_slice()[0]
+            .decode_as::<ExtensionReq>()
+            .expect("decode extensionRequest");
+
+        let extension = extension_req
+            .0
+            .iter()
+            .find(|extension| extension.extn_id == SubjectAltName::OID)
+            .expect("subjectAltName extension");
+
+        SubjectAltName::from_der(extension.extn_value.as_bytes())
+            .expect("decode subjectAltName")
+            .0
+    }
+
+    fn assert_csr_sans(csr: &CertReq, expected: &[&str]) {
+        let mut actual = csr_san_names(csr)
+            .into_iter()
+            .map(|name| match name {
+                GeneralName::DnsName(domain) => domain.to_string(),
+                other => panic!("unexpected SAN entry: {other:?}"),
+            })
+            .collect::<Vec<_>>();
+        actual.sort();
+
+        let mut expected = expected
+            .iter()
+            .map(|name| name.to_string())
+            .collect::<Vec<_>>();
+        expected.sort();
+
+        assert_eq!(actual, expected);
+    }
+
     #[test]
     fn test_gen_csr_der() -> AcmeResult<()> {
         let _ = init_logger();
-        let key = gen_p256_key();
-        let domains = vec!["test.example.com"];
+        let key = p256::SecretKey::generate();
+        let domains = vec!["test.example.com", "*.example.com"];
         let csr = make_csr(&key, &domains)?;
+        assert_csr_sans(&csr, &domains);
         debug!("csr : \n{}", &csr.to_pem(LineEnding::default())?);
         let der = csr.to_der()?;
         debug!("csr : {:?}", BASE64_URL_SAFE_NO_PAD.encode(&der));
+        Ok(())
+    }
+
+    #[test]
+    fn test_gen_csr_p384() -> AcmeResult<()> {
+        let _ = init_logger();
+        let key = p384::SecretKey::generate();
+        let domains = vec!["test.example.com"];
+        let csr = make_csr(&key, &domains)?;
+        assert_csr_sans(&csr, &domains);
+        Ok(())
+    }
+
+    #[test]
+    fn test_make_csr_long_domain_omits_cn() -> AcmeResult<()> {
+        let key = p256::SecretKey::generate();
+        let domain = format!("{}.example.com", "a".repeat(64));
+        let csr = make_csr(&key, &[domain.as_str()])?;
+        assert!(csr.info.subject.is_empty());
+        assert_csr_sans(&csr, &[domain.as_str()]);
+        Ok(())
+    }
+
+    #[test]
+    fn test_make_csr_ip_san() -> AcmeResult<()> {
+        let key = p256::SecretKey::generate();
+        let csr = make_csr(&key, &["127.0.0.1"])?;
+        let ip_san = csr_san_names(&csr)
+            .into_iter()
+            .find_map(|name| match name {
+                GeneralName::IpAddress(ip) => Some(ip.as_bytes().to_vec()),
+                _ => None,
+            })
+            .expect("IP SAN");
+        assert_eq!(ip_san, [127, 0, 0, 1]);
+        Ok(())
+    }
+
+    #[test]
+    fn test_make_csr_rejects_invalid_domains() {
+        let key = p256::SecretKey::generate();
+
+        assert!(make_csr(&key, &[]).is_err());
+        assert!(make_csr(&key, &[""]).is_err());
+        assert!(make_csr(&key, &["exa mple.com"]).is_err());
+        assert!(make_csr(&key, &["例子.jp"]).is_err());
+        assert!(make_csr(&key, &["*"]).is_err());
+    }
+
+    #[test]
+    fn test_make_csr_deduplicates_domains() -> AcmeResult<()> {
+        let key = p256::SecretKey::generate();
+        let csr = make_csr(&key, &["test.example.com", "test.example.com"])?;
+        assert_csr_sans(&csr, &["test.example.com"]);
         Ok(())
     }
 
@@ -1258,7 +1483,7 @@ mod tests {
 
         let acc = LocalAccount {
             email: email.to_string(),
-            key: gen_p256_key()
+            key: p256::SecretKey::generate()
                 .to_pkcs8_pem(LineEnding::default())?
                 .to_string(),
             kid: "".to_owned(),

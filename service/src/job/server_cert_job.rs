@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use acme::AcmeClient;
 use acme::CertificateChain;
-use acme::gen_p256_key;
+use acme::gen_p384_key;
 use acme::key_to_pkcs8_pem;
 use acme::make_csr;
 use async_trait::async_trait;
@@ -80,7 +80,7 @@ impl Job for ServerCertJob {
 
             self.state.clear_acme_token().await;
 
-            let key = gen_p256_key();
+            let key = gen_p384_key();
             let domain_refs = [domain.as_str()];
             let csr = make_csr(&key, &domain_refs)?;
             acme_client

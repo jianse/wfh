@@ -137,7 +137,7 @@ async fn auth_layer(mut req: Request, next: Next) -> AuthResult<Response> {
     // validation
     let jwt = decode::<token::AccessTokenClaims>(
         token,
-        &DecodingKey::from_secret(settings::get().auth.token.secret_key.as_ref()),
+        &DecodingKey::from_secret(settings::get().auth.token.secret_key.as_ref())?,
         &validation,
     )?;
     let id = jwt.claims.sub;

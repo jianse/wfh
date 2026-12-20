@@ -1,4 +1,6 @@
 use axum::serve::Listener;
+use rustls::DEFAULT_VERSIONS;
+use rustls::crypto::aws_lc_rs;
 use std::net::SocketAddr;
 use std::path::Path;
 use std::sync::Arc;
@@ -127,7 +129,15 @@ pub fn rustls_server_config(key: impl AsRef<Path>, cert: impl AsRef<Path>) -> Ar
 }
 
 pub fn rustls_server_config_with_resolver(resolver: Arc<CertResolver>) -> Arc<ServerConfig> {
-    let mut config = ServerConfig::builder()
+    let p = CryptoProvider::get_default().unwrap_or_else(|| {
+        let provider = aws_lc_rs::default_provider();
+        let _ = provider.install_default();
+        CryptoProvider::get_default().expect("install crypto provider error")
+    });
+
+    let mut config = ServerConfig::builder_with_provider(p.clone())
+        .with_protocol_versions(DEFAULT_VERSIONS)
+        .expect("initial server config error!")
         .with_no_client_auth()
         .with_cert_resolver(resolver);
 
