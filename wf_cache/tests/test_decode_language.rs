@@ -5,7 +5,6 @@ use reqwest::Client;
 use reqwest::header::ETAG;
 use serde::Deserialize;
 use serde::Serialize;
-use serde::de::value;
 use std::collections::HashMap;
 use std::io::Cursor;
 use std::io::Read;
@@ -30,6 +29,7 @@ fn init_debug_logging() {
 }
 
 #[tokio::test]
+#[ignore = "network: requires the CN game CDN"]
 async fn test_get_index() -> eyre::Result<()> {
     init_debug_logging();
 
@@ -106,6 +106,7 @@ impl<'a> TryFrom<&'a str> for ClientIndex<'a> {
 }
 
 #[test]
+#[ignore = "needs a local cache/client/index.txt sample"]
 fn test_parse_client_index() -> eyre::Result<()> {
     let str = std::fs::read_to_string("cache/client/index.txt")?;
     let mf = ClientIndex::try_from(str.as_str())?;
@@ -114,6 +115,7 @@ fn test_parse_client_index() -> eyre::Result<()> {
 }
 
 #[tokio::test]
+#[ignore = "network + needs the Oodle native library and local game cache"]
 async fn test_decode_language() -> eyre::Result<()> {
     tracing_subscriber::fmt::init();
 
@@ -314,6 +316,7 @@ fn test_tree() {
 }
 
 #[test]
+#[ignore = "needs a local cache/client/lang_zh.json sample"]
 fn test_lang_size() {
     let p = Path::new(ROOT_DIR).join("lang_zh.json");
     let s = std::fs::read_to_string(p).unwrap();

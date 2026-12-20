@@ -12,7 +12,9 @@ pub(super) fn process_recipes(
     mf: &HashMap<String, String>,
     reverse_map: &mut HashMap<String, ReIndex>,
 ) -> Result<()> {
-    let mut json = pe.remove("Recipes").unwrap();
+    let Some(mut json) = pe.remove("Recipes") else {
+        return Ok(());
+    };
 
     let recipes = get_array_mut(&mut json, "ExportRecipes")?;
     for (idx, item) in recipes.iter_mut().enumerate() {

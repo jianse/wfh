@@ -223,8 +223,8 @@ mod tests {
 
     #[test]
     fn lang_index_round_trip() -> Result<(), Error> {
-        let dir = std::env::temp_dir().join(format!("wf-lang-search-test-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
+        let tempdir = tempfile::tempdir().unwrap();
+        let dir = tempdir.path().join("index");
 
         let index = LangIndex::build(&dir, [("k1", "orokin reactor"), ("k2", "forma blueprint")])?;
 
@@ -242,7 +242,6 @@ mod tests {
         let (_, total) = index.search("dark", 0, 10)?;
         assert_eq!(total, 0);
 
-        let _ = std::fs::remove_dir_all(&dir);
         Ok(())
     }
 }

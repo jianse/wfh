@@ -139,10 +139,20 @@ pub async fn fetch_languages<P: AsRef<Path>>(
     cache_dir: P,
     lang: GameLang,
 ) -> CacheResult<IndexMap<String, String>> {
+    fetch_languages_with_base(client, cache_dir, lang, lang.cdn_base()).await
+}
+
+/// Download and decode the language table of `lang` from an explicit CDN base
+/// URL (tests, mirrors).
+pub async fn fetch_languages_with_base<P: AsRef<Path>>(
+    client: &Client,
+    cache_dir: P,
+    lang: GameLang,
+    base_url: &str,
+) -> CacheResult<IndexMap<String, String>> {
     let cache_dir = cache_dir.as_ref();
     std::fs::create_dir_all(cache_dir)?;
 
-    let base_url = lang.cdn_base();
     let windows_manifest = lang.windows_manifest();
     let win_hash_file = cache_dir.join(format!("windows.{}.hash", lang.id()));
     let lang_file = cache_dir.join(format!("Languages.bin.{}", lang.id()));

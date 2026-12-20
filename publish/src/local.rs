@@ -88,8 +88,8 @@ mod tests {
         assert_eq!(publisher.data_dir(), PathBuf::from("ui/public/data"));
         assert_eq!(publisher.locale_dir(), PathBuf::from("ui/public/locale"));
 
-        let site_root = std::env::temp_dir().join("wf_api_local_publisher_test");
-        let _ = std::fs::remove_dir_all(&site_root);
+        let tempdir = tempfile::tempdir().unwrap();
+        let site_root = tempdir.path().join("site");
 
         let publisher = LocalPublisher::new(&site_root);
         let bundle = DataBundle {
@@ -107,7 +107,5 @@ mod tests {
         );
         assert!(site_root.join("data/ExportWeapons.json!00_ab").is_file());
         assert!(site_root.join("locale/lang.intl_en.json").is_file());
-
-        std::fs::remove_dir_all(&site_root).unwrap();
     }
 }

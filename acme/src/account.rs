@@ -99,12 +99,12 @@ pub async fn new_account(
 #[cfg(test)]
 mod tests {
     use std::fs;
-    use std::fs::create_dir_all;
 
     use jsonwebtoken::EncodingKey;
     use p256::elliptic_curve::Generate;
     use p256::pkcs8::EncodePrivateKey;
     use p256::pkcs8::LineEnding;
+    use tempfile::tempdir;
     use tracing::debug;
 
     use crate::account::NewAccountPayload;
@@ -112,8 +112,11 @@ mod tests {
 
     #[tokio::test]
     async fn it_works() -> AcmeResult<()> {
-        let buf = fs::read("certs/key.pem")?;
-        let key = EncodingKey::from_ec_pem(&buf)?;
+        // generate the key in memory: the test must not depend on files in the
+        // working directory
+        let secret = p256::SecretKey::generate();
+        let pem = secret.to_pkcs8_pem(LineEnding::default())?;
+        let key = EncodingKey::from_ec_pem(pem.as_bytes())?;
 
         let p = NewAccountPayload {
             contact: Some(vec!["mailto:<EMAIL>".to_string()]),
@@ -134,9 +137,11 @@ mod tests {
         let key = p256::SecretKey::generate();
         let pk = key.public_key();
 
-        create_dir_all("certs")?;
-        fs::write("certs/key.pem", key.to_pkcs8_pem(LineEnding::default())?)?;
-        fs::write("certs/pub.pem", pk.to_string())?;
+        let dir = tempdir()?;
+        fs::write(dir.path().join("key.pem"), key.to_pkcs8_pem(LineEnding::default())?)?;
+        fs::write(dir.path().join("pub.pem"), pk.to_string())?;
+        assert!(dir.path().join("key.pem").is_file());
+        assert!(dir.path().join("pub.pem").is_file());
         Ok(())
     }
 }

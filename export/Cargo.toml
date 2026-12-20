@@ -29,6 +29,8 @@ tokio = { workspace = true, features = ["full"] }
 tracing-subscriber.workspace = true
 test-log.workspace = true
 wf_cache = { path = "../wf_cache" }
+tempfile.workspace = true
+mockito.workspace = true
 
 [features]
 # builds the `gen-wire` utility, which regenerates the wire files offline

@@ -58,9 +58,17 @@ const VERSION_FILE: &str = "versions.json";
 /// Base URL of the public export manifests.
 const MANIFEST_BASE_URL: &str = "https://content.warframe.com/PublicExport/Manifest/";
 
+/// Default origin base URL of the public export index.
+const DEFAULT_ORIGIN_BASE_URL: &str = "https://origin.warframe.com";
+
+/// Default base URL of the public export manifests.
+const DEFAULT_MANIFEST_BASE_URL: &str = MANIFEST_BASE_URL;
+
 pub struct PubExportFetcher<'c> {
     cache_dir: PathBuf,
     client: &'c Client,
+    origin_base: String,
+    content_base: String,
 }
 
 impl<'a> PubExportFetcher<'a> {
@@ -68,7 +76,23 @@ impl<'a> PubExportFetcher<'a> {
         Self {
             cache_dir: cache_dir.as_ref().to_path_buf(),
             client,
+            origin_base: DEFAULT_ORIGIN_BASE_URL.to_owned(),
+            content_base: DEFAULT_MANIFEST_BASE_URL.to_owned(),
         }
+    }
+
+    /// Point the fetcher at another server (used by tests and mirrors).
+    ///
+    /// `origin_base` is the host serving `PublicExport/index_zh.txt.lzma`;
+    /// `content_base` is the prefix the per-file manifests are requested from.
+    pub fn with_base_urls(
+        mut self,
+        origin_base: impl Into<String>,
+        content_base: impl Into<String>,
+    ) -> Self {
+        self.origin_base = origin_base.into();
+        self.content_base = content_base.into();
+        self
     }
     fn load_cache_item(&self, name: &str) -> Result<Option<serde_json::Value>> {
         let path = self.cache_dir.join(name);
@@ -82,9 +106,10 @@ impl<'a> PubExportFetcher<'a> {
 
     // #[instrument(skip_all)]
     async fn fetch_index(&self) -> Result<String> {
+        let url = format!("{}/PublicExport/index_zh.txt.lzma", self.origin_base);
         let resp = self
             .client
-            .get("https://origin.warframe.com/PublicExport/index_zh.txt.lzma")
+            .get(url)
             .timeout(Duration::from_secs(10))
             .send()
             .await?;
@@ -144,7 +169,7 @@ impl<'a> PubExportFetcher<'a> {
         part: &str,
         known_version: Option<&str>,
     ) -> Result<(serde_json::Value, Option<String>)> {
-        let url = format!("{MANIFEST_BASE_URL}{part}");
+        let url = format!("{}{part}", self.content_base);
 
         if let (Some(cached), Some(version)) = (self.load_cache_item(part)?, known_version) {
             let resp = self
@@ -333,6 +358,9 @@ pub struct PE<'c, 'l> {
     wire_other_langs: &'l [&'l IndexMap<String, String>],
     /// Regenerate the wire file from the fetched export before transforming it.
     refresh_wire: bool,
+    /// Optional mirror/origin bases for the export fetch (tests).
+    export_origin_base: Option<String>,
+    export_content_base: Option<String>,
 }
 impl<'c, 'l> PE<'c, 'l> {
     pub fn new<P1: AsRef<Path>, P2: AsRef<Path>>(
@@ -350,7 +378,29 @@ impl<'c, 'l> PE<'c, 'l> {
             wire_lang_id: "intl_zh",
             wire_other_langs: &[],
             refresh_wire: false,
+            export_origin_base: None,
+            export_content_base: None,
         }
+    }
+
+    /// Override the public export endpoints (for tests / mirrors).
+    pub fn with_export_base_urls(
+        mut self,
+        origin_base: impl Into<String>,
+        content_base: impl Into<String>,
+    ) -> Self {
+        self.export_origin_base = Some(origin_base.into());
+        self.export_content_base = Some(content_base.into());
+        self
+    }
+
+    fn fetcher(&self) -> PubExportFetcher<'_> {
+        let mut fetcher = PubExportFetcher::new(self.client, &self.cache_dir);
+        if let (Some(origin), Some(content)) = (&self.export_origin_base, &self.export_content_base)
+        {
+            fetcher = fetcher.with_base_urls(origin.clone(), content.clone());
+        }
+        fetcher
     }
 
     /// Use a different language table for the wire cross-reference than for the
@@ -384,14 +434,24 @@ impl<'c, 'l> PE<'c, 'l> {
         Ok((data, reverse_map))
     }
 
-    /// Transform every category and return the reverse index together with the
-    /// entries that still need a manual wire decision.
+    /// Fetch the latest public export and transform it; see
+    /// [`PE::transform_fetched`] for the pure part.
     pub async fn fetch_transform_all_with_report(
         &self,
     ) -> Result<(PublicExports, ReverseMap, Vec<crate::PendingEntry>)> {
-        let fetcher = PubExportFetcher::new(self.client, &self.cache_dir);
-        let mut pe = fetcher.fetch_all().await?;
+        let pe = self.fetcher().fetch_all().await?;
+        self.transform_fetched(pe)
+    }
 
+    /// Transform an already-fetched public export.
+    ///
+    /// This is the network-free entry point: callers that already have the
+    /// export (tests, mirrors, a cached copy) can exercise the whole wire +
+    /// neutral pipeline without touching the network.
+    pub fn transform_fetched(
+        &self,
+        mut pe: PublicExports,
+    ) -> Result<(PublicExports, ReverseMap, Vec<crate::PendingEntry>)> {
         // The wire cross-reference and the template lookup must use the very
         // same language table, otherwise a template key could refer to text that
         // does not exist in the extraction table.
@@ -433,8 +493,7 @@ impl<'c, 'l> PE<'c, 'l> {
     /// Fetch the latest public export together with the per-file versions
     /// (each file's `Last-Modified`).
     pub async fn fetch_all_with_versions(&self) -> Result<(PublicExports, VersionMap)> {
-        let fetcher = PubExportFetcher::new(self.client, &self.cache_dir);
-        fetcher.fetch_all_with_versions().await
+        self.fetcher().fetch_all_with_versions().await
     }
 }
 
@@ -455,7 +514,74 @@ mod tests {
         Ok(lang_map)
     }
 
+    /// A mock HTTP server can replace the public export content host; the
+    /// version header and cache write are still exercised.
     #[tokio::test]
+    async fn fetches_a_manifest_from_a_mock_content_base() -> eyre::Result<()> {
+        let mut server = mockito::Server::new_async().await;
+        let mock = server
+            .mock("GET", "/ExportWeapons_zh.json")
+            .with_status(200)
+            .with_header("last-modified", "Wed, 09 Dec 2026 02:43:03 GMT")
+            .with_header("content-type", "application/json")
+            .with_body(r#"{"ExportWeapons":[]}"#)
+            .create_async()
+            .await;
+
+        let tmp = tempfile::tempdir()?;
+        let client = reqwest::Client::new();
+        let fetcher = PubExportFetcher::new(&client, tmp.path()).with_base_urls(
+            "http://unused.invalid",
+            format!("{}/", server.url()),
+        );
+
+        let (json, version) = fetcher
+            .get_json_with_version("ExportWeapons_zh.json", None)
+            .await?;
+        assert_eq!(json["ExportWeapons"], serde_json::json!([]));
+        assert_eq!(version.as_deref(), Some("Wed, 09 Dec 2026 02:43:03 GMT"));
+        mock.assert_async().await;
+        assert!(tmp.path().join("ExportWeapons_zh.json").is_file());
+        Ok(())
+    }
+
+    /// The whole wire + neutral pipeline can run on a tiny synthetic export in
+    /// a temporary directory, without network or repository caches.
+    #[test]
+    fn transforms_a_small_fixture_offline() -> eyre::Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let wire_file = tmp.path().join("wire.json");
+        let lang: IndexMap<String, String> = IndexMap::from([(
+            "/Lotus/Language/Upgrades/WeaponDamage".to_owned(),
+            "|val|% 伤害".to_owned(),
+        )]);
+        let pe = serde_json::from_value::<PublicExports>(serde_json::json!({
+            "Upgrades": {
+                "ExportUpgrades": [{
+                    "uniqueName": "/Lotus/Upgrades/Mods/Rifle/Damage",
+                    "name": "膛线",
+                    "levelStats": [{ "stats": ["+15% 伤害"] }]
+                }],
+                "ExportAvionics": [],
+                "ExportFocusUpgrades": [],
+                "ExportModSet": []
+            }
+        }))?;
+
+        let client = reqwest::Client::new();
+        let transformer = PE::new(&client, tmp.path(), &wire_file, &lang).with_wire_refresh(true);
+        let (pe, _reverse, pending) = transformer.transform_fetched(pe)?;
+
+        let stat = &pe["Upgrades"]["ExportUpgrades"][0]["levelStats"][0]["stats"][0];
+        assert_eq!(stat["template"], "/Lotus/Language/Upgrades/WeaponDamage");
+        assert_eq!(stat["args"]["val"], "+15");
+        // the unmapped name is reported instead of silently disappearing
+        assert!(pending.iter().any(|entry| entry.prop == "name"));
+        Ok(())
+    }
+
+    #[tokio::test]
+    #[ignore = "network: downloads the public export from Warframe CDN"]
     async fn test_fetch() -> eyre::Result<()> {
         init_logger();
         let client = reqwest::Client::new();

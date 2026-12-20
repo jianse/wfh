@@ -129,6 +129,7 @@ mod tests {
     use crate::compress::get_block_length;
 
     #[test]
+    #[ignore = "needs a local ../Packages.bin sample"]
     fn test_get_data_and_decompress_post() {
         let file = std::fs::File::open("../Packages.bin").unwrap();
         let mut reader = std::io::BufReader::new(file);

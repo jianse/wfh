@@ -3,7 +3,6 @@ use std::collections::HashMap;
 use crate::ReIndex;
 use crate::Replacer;
 use crate::Result;
-use crate::error::ExportError;
 use crate::json_ops::*;
 use crate::neutral::process_level_stats;
 use serde::Serialize;
@@ -78,9 +77,9 @@ pub(super) fn process_relic_arcane(
     replacer: &impl Replacer,
     reverse_map: &mut HashMap<String, ReIndex>,
 ) -> Result<()> {
-    let mut obj = pe
-        .remove("RelicArcane")
-        .ok_or_else(|| ExportError::NoSuchExport("RelicArcane".to_owned()))?;
+    let Some(mut obj) = pe.remove("RelicArcane") else {
+        return Ok(());
+    };
 
     let relic_arcane = get_array_mut(&mut obj, "ExportRelicArcane")?;
 

@@ -196,7 +196,7 @@ mod tests {
             ]
         });
 
-        let p = path_mut(&mut json, "c");
+        let _ = path_mut(&mut json, "c");
 
         // assert_eq!(p, &mut serde_json::Value::Null);
 

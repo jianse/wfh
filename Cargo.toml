@@ -89,3 +89,4 @@ criterion = "0.8.2"
 mockito = "1"
 get-size2 = "0.12"
 test-log = { version = "0.2", default-features = false, features = ["trace"] }
+tempfile = "3"

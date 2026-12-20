@@ -13,3 +13,4 @@ opendal = { workspace = true, features = ["services-oss"] }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["rt", "macros"] }
+tempfile.workspace = true

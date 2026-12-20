@@ -75,53 +75,68 @@ pub fn export_to_neutral(
     pe: &mut PublicExports,
     replacer: &impl Replacer,
 ) -> Result<(ReverseMap, NotFoundMap)> {
-    // Manifest contains all the images
-    let mf = pe.get("Manifest").unwrap_or_default();
-    let mf_kv = build_manifest_map(mf)?;
+    // Manifest contains all the images; a partial export (tests) may omit it.
+    let mf_kv = match pe.get("Manifest") {
+        Some(mf) => build_manifest_map(mf)?,
+        None => HashMap::new(),
+    };
 
     // a map holds the reverse index
     let mut reverse_map = HashMap::new();
 
-    let customs = pe.get_mut("Customs").unwrap();
-    process_customs(customs, &mf_kv, replacer, &mut reverse_map)?;
+    if let Some(customs) = pe.get_mut("Customs") {
+        process_customs(customs, &mf_kv, replacer, &mut reverse_map)?;
+    }
 
-    let drones = pe.get_mut("Drones").unwrap();
-    process_drones(drones, &mf_kv, replacer, &mut reverse_map)?;
+    if let Some(drones) = pe.get_mut("Drones") {
+        process_drones(drones, &mf_kv, replacer, &mut reverse_map)?;
+    }
 
     // TODO: missing some title names
-    let flavour = pe.get_mut("Flavour").unwrap();
-    process_flavour(flavour, &mf_kv, replacer, &mut reverse_map)?;
+    if let Some(flavour) = pe.get_mut("Flavour") {
+        process_flavour(flavour, &mf_kv, replacer, &mut reverse_map)?;
+    }
 
-    let fusion_bundles = pe.get_mut("FusionBundles").unwrap();
-    process_fusion_bundles(fusion_bundles, &mf_kv, replacer, &mut reverse_map)?;
+    if let Some(fusion_bundles) = pe.get_mut("FusionBundles") {
+        process_fusion_bundles(fusion_bundles, &mf_kv, replacer, &mut reverse_map)?;
+    }
 
-    let gear = pe.get_mut("Gear").unwrap();
-    process_gear(gear, &mf_kv, replacer, &mut reverse_map)?;
+    if let Some(gear) = pe.get_mut("Gear") {
+        process_gear(gear, &mf_kv, replacer, &mut reverse_map)?;
+    }
 
-    let keys = pe.get_mut("Keys").unwrap();
-    process_keys(keys, &mf_kv, replacer, &mut reverse_map)?;
+    if let Some(keys) = pe.get_mut("Keys") {
+        process_keys(keys, &mf_kv, replacer, &mut reverse_map)?;
+    }
 
-    let regions = pe.get_mut("Regions").unwrap();
-    process_regions(regions, replacer, &mut reverse_map)?;
+    if let Some(regions) = pe.get_mut("Regions") {
+        process_regions(regions, replacer, &mut reverse_map)?;
+    }
 
-    let resources = pe.get_mut("Resources").unwrap();
-    process_resources(resources, &mf_kv, replacer, &mut reverse_map)?;
+    if let Some(resources) = pe.get_mut("Resources") {
+        process_resources(resources, &mf_kv, replacer, &mut reverse_map)?;
+    }
 
-    let sentinels = pe.get_mut("Sentinels").unwrap();
-    process_sentinels(sentinels, &mf_kv, replacer, &mut reverse_map)?;
+    if let Some(sentinels) = pe.get_mut("Sentinels") {
+        process_sentinels(sentinels, &mf_kv, replacer, &mut reverse_map)?;
+    }
 
     // process sortieRewards
-    let sortie_rewards = pe.get_mut("SortieRewards").unwrap();
-    process_sortie_rewards(sortie_rewards, &mf_kv, replacer, &mut reverse_map)?;
+    if let Some(sortie_rewards) = pe.get_mut("SortieRewards") {
+        process_sortie_rewards(sortie_rewards, &mf_kv, replacer, &mut reverse_map)?;
+    }
 
-    let upgrades = pe.get_mut("Upgrades").unwrap();
-    process_upgrades(upgrades, &mf_kv, replacer, &mut reverse_map)?;
+    if let Some(upgrades) = pe.get_mut("Upgrades") {
+        process_upgrades(upgrades, &mf_kv, replacer, &mut reverse_map)?;
+    }
 
-    let warframes = pe.get_mut("Warframes").unwrap();
-    process_warframes(warframes, &mf_kv, replacer, &mut reverse_map)?;
+    if let Some(warframes) = pe.get_mut("Warframes") {
+        process_warframes(warframes, &mf_kv, replacer, &mut reverse_map)?;
+    }
 
-    let weapons = pe.get_mut("Weapons").unwrap();
-    process_weapons(weapons, &mf_kv, replacer, &mut reverse_map)?;
+    if let Some(weapons) = pe.get_mut("Weapons") {
+        process_weapons(weapons, &mf_kv, replacer, &mut reverse_map)?;
+    }
 
     process_recipes(pe, &mf_kv, &mut reverse_map)?;
 
@@ -434,6 +449,7 @@ mod tests {
 
     use crate::PubExportFetcher;
     use crate::neutral::PeReplacer;
+    use crate::neutral::Replacer;
     use crate::wire::load_wire_map;
 
     #[test_log::test(tokio::test)]
@@ -469,9 +485,18 @@ mod tests {
 
     #[test]
     fn test_create_replacer() -> eyre::Result<()> {
-        let wire = load_wire_map("../data/wire.json")?;
+        let wire: crate::WireMap = std::collections::HashMap::from([(
+            "/Lotus/Upgrades/Test".to_owned(),
+            std::collections::HashMap::from([(
+                "name".to_owned(),
+                "/Lotus/Language/Test/Name".to_owned(),
+            )]),
+        )]);
         let replacer = PeReplacer::new().with_wire_map(wire);
-        assert!(!replacer.wire_map.is_empty());
+        assert_eq!(
+            replacer.get_key("/Lotus/Upgrades/Test", "name").map(String::as_str),
+            Some("/Lotus/Language/Test/Name")
+        );
         Ok(())
     }
 }
