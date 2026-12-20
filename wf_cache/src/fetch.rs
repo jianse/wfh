@@ -189,6 +189,15 @@ pub async fn fetch_languages<P: AsRef<Path>>(
     decode_shcc_langs(&lang_raw)
 }
 
+pub fn load_from_cache<P: AsRef<Path>>(
+    cache_dir: P,
+    lang: GameLang,
+) -> CacheResult<IndexMap<String, String>> {
+    let cache_dir = cache_dir.as_ref();
+    let lang_file = cache_dir.join(format!("Languages.bin.{}", lang.id()));
+    decode_lang_file(&lang_file)
+}
+
 async fn download(client: &Client, url: &str) -> CacheResult<Vec<u8>> {
     let resp = client.get(url).timeout(REQUEST_TIMEOUT).send().await?;
     if !resp.status().is_success() {

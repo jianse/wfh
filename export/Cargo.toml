@@ -16,13 +16,25 @@ serde_json = { workspace = true, features = ["alloc", "indexmap"] }
 thiserror.workspace = true
 tracing.workspace = true
 serde = { workspace = true, features = ["derive"] }
-strsim.workspace = true
 indexmap = { workspace = true, features = ["serde"] }
 tokio.workspace = true
-serde_with.workspace = true
 time = { workspace = true, features = ["parsing", "formatting"] }
+eyre = { workspace = true, optional = true }
+regex = { workspace = true }
+clap = { workspace = true, features = ["derive"], optional = true }
 
 [dev-dependencies]
 eyre.workspace = true
 tokio = { workspace = true, features = ["full"] }
 tracing-subscriber.workspace = true
+test-log.workspace = true
+wf_cache = { path = "../wf_cache" }
+
+[features]
+# builds the `gen-wire` utility, which regenerates the wire files offline
+bin = ["dep:eyre", "dep:clap"]
+
+[[bin]]
+name = "gen-wire"
+path = "src/bin/gen-wire.rs"
+required-features = ["bin"]

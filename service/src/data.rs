@@ -20,18 +20,10 @@ use publish::DataBundle;
 use publish::DataFile;
 use serde_json::Value;
 use serde_json::json;
-use std::collections::HashMap;
 
 use crate::AppState;
 use crate::api::BizError;
 use crate::api::BizResult;
-
-/// File name of the `unique_name -> prop -> language key` wire map in the deps
-/// data directory.
-///
-/// It is *not* published: it is only needed server side, to turn the processed
-/// export into its language independent form.
-const WIRE_FILE: &str = "wire.json";
 
 /// Build the export data set: `data/index.txt` plus one
 /// `data/Export{cat}.json!00_{md5}` file per category.
@@ -128,7 +120,20 @@ fn push_file(
 }
 
 /// Split the `RelicArcane` category into `Relics` and `Arcane`.
+///
+/// The neutral transform already emits `ExportRelics` / `ExportArcane`; a
+/// legacy `ExportRelicArcane` payload is still split for compatibility.
 fn split_relic_arcane(value: &Value) -> (Value, Value) {
+    if let (Some(relics), Some(arcane)) = (
+        value.get("ExportRelics").cloned(),
+        value.get("ExportArcane").cloned(),
+    ) {
+        return (
+            json!({ "ExportRelics": relics }),
+            json!({ "ExportArcane": arcane }),
+        );
+    }
+
     let (relics, arcane): (Vec<Value>, Vec<Value>) = value
         .get("ExportRelicArcane")
         .and_then(Value::as_array)
@@ -147,127 +152,9 @@ fn split_relic_arcane(value: &Value) -> (Value, Value) {
     )
 }
 
-/// Reverse index of CN texts that belong to exactly one language key.
-///
-/// The per-item pass can only replace values whose `(uniqueName, prop)` the wire
-/// map describes, which leaves the text of nested structures alone (relic reward
-/// names, recipe ingredients, mod stat lines). Those are still *some* table's
-/// text, so they can be keyed by exact text instead — but only when the text is
-/// unambiguous and looks like real translated text, so that a short or ASCII
-/// value can not collide with an ordinary data field.
-fn unique_text_index(
-    wire_file: &std::path::Path,
-    cn_table: &indexmap::IndexMap<String, String>,
-) -> HashMap<String, String> {
-    let Ok(wire) = export::load_wire_map(wire_file) else {
-        tracing::warn!("failed to load the wire map for the text index");
-        return HashMap::new();
-    };
-
-    // text -> the single key it belongs to, or None once a second key claims it
-    let mut candidates: HashMap<&str, Option<&str>> = HashMap::new();
-    for props in wire.values() {
-        for (prop, key) in props {
-            if !matches!(prop.as_str(), "name" | "description" | "abilityName") {
-                continue;
-            }
-            let Some(text) = cn_table.get(key) else {
-                continue;
-            };
-            if text.len() < 2 || text.is_ascii() || text.starts_with("/Lotus/Language") {
-                continue;
-            }
-            match candidates.get(text.as_str()) {
-                None => {
-                    candidates.insert(text, Some(key));
-                }
-                Some(Some(other)) if *other != key => {
-                    candidates.insert(text, None);
-                }
-                _ => {}
-            }
-        }
-    }
-
-    candidates
-        .into_iter()
-        .filter_map(|(text, key)| key.map(|key| (text.to_owned(), key.to_owned())))
-        .collect()
-}
-
-/// Replace every string value equal to one of `index`'s texts.
-fn replace_unique_texts(value: &mut Value, index: &HashMap<String, String>) -> usize {
-    let mut replaced = 0;
-    match value {
-        Value::Array(items) => {
-            for item in items {
-                replaced += replace_unique_texts(item, index);
-            }
-        }
-        Value::Object(obj) => {
-            for child in obj.values_mut() {
-                match child {
-                    Value::String(text) => {
-                        if let Some(key) = index.get(text.as_str()) {
-                            *text = key.clone();
-                            replaced += 1;
-                        }
-                    }
-                    other => replaced += replace_unique_texts(other, index),
-                }
-            }
-        }
-        _ => {}
-    }
-    replaced
-}
-
 /// Site-relative path a game language table is published at.
 fn lang_file_path(lang: wf_cache::GameLang) -> String {
     format!("{}/{}", publish::LOCALE_DIR, lang.table_file_name())
-}
-
-/// A copy of the processed export with its text values replaced by the game's
-/// internal language keys.
-///
-/// This is what makes the published data set language independent: the CN table
-/// is only used to *find* the keys, and an empty language map then makes the
-/// replacement fall back to the key itself. A client resolves those keys with
-/// the game language table it selected.
-///
-/// Two passes run, because the wire map alone does not cover everything:
-///
-/// 1. per `(uniqueName, prop)`, the authoritative replacement;
-/// 2. any remaining value whose text belongs to exactly one language key.
-///
-/// Values neither pass recognises are left untouched — they keep the CN text,
-/// which is all that is available for them.
-fn language_neutral_exports(
-    pe: &PublicExports,
-    wire_file: &std::path::Path,
-    cn_table: &indexmap::IndexMap<String, String>,
-) -> BizResult<PublicExports> {
-    let mut neutral = pe.clone();
-
-    // an empty table makes `replace_all` fall back to the internal language key
-    let no_text = indexmap::IndexMap::new();
-    let holder = export::LangHolder::new(wire_file, &no_text)
-        .map_err(|e| BizError::custom(format!("failed to load the wire map: {e}")))?;
-    let report = export::replace_all(&mut neutral, &holder);
-
-    let index = unique_text_index(wire_file, cn_table);
-    let mut by_text = 0;
-    for value in neutral.values_mut() {
-        by_text += replace_unique_texts(value, &index);
-    }
-
-    tracing::info!(
-        "built a language neutral export: {} values keyed by item, {by_text} more by text, {} left as text",
-        report.replaced,
-        report.failures.len()
-    );
-
-    Ok(neutral)
 }
 
 /// Build the data set from the currently loaded deps and publish it.
@@ -287,29 +174,27 @@ pub(crate) async fn publish_frontend_data(state: &AppState) -> BizResult<()> {
             return Ok(());
         }
 
-        let no_cn = indexmap::IndexMap::new();
-        let cn = deps
-            .languages_for(wf_cache::GameLang::CnZh)
-            .unwrap_or(&no_cn);
-        let neutral = language_neutral_exports(
-            deps.public_exports(),
-            &state.deps.data_dir().join(WIRE_FILE),
-            cn,
-        )?;
-        let mut bundle = build_bundle(&neutral, versions.as_ref());
+        // The export is already language neutral — it was keyed while the deps
+        // were loaded — so there is nothing to rewrite here any more.
+        let mut bundle = build_bundle(deps.public_exports(), versions.as_ref());
+        drop(deps);
 
         // Publish one table per game language; the client picks the one it needs
-        // and resolves the language keys of the export with it.
+        // and resolves the language keys of the export with it. The tables are read
+        // from disk here and released again — the deps never hold one.
         for lang in wf_cache::GameLang::ALL {
-            let Some(table) = deps.languages_for(lang) else {
-                tracing::warn!("no {} language table to publish", lang.id());
-                continue;
+            let table = match state.deps.language_table(lang) {
+                Ok(table) => table,
+                Err(err) => {
+                    tracing::warn!("failed to read the {} language table: {err}", lang.id());
+                    continue;
+                }
             };
             if table.is_empty() {
-                tracing::warn!("skipping the empty {} language table", lang.id());
+                tracing::warn!("no {} language table to publish", lang.id());
                 continue;
             }
-            match serde_json::to_vec(table) {
+            match serde_json::to_vec(&table) {
                 Ok(bytes) => bundle
                     .files
                     .push(DataFile::json(lang_file_path(lang), bytes)),
@@ -403,92 +288,34 @@ mod tests {
     use serde_json::json;
     use wf_cache::GameLang;
 
-    /// Write a wire map describing `(uniqueName, prop) -> language key`.
-    fn write_wire_map(entries: &[(&str, &str, &str)]) -> std::path::PathBuf {
-        let mut map: serde_json::Map<String, Value> = serde_json::Map::new();
-        for (unique_name, prop, key) in entries {
-            map.entry((*unique_name).to_owned())
-                .or_insert_with(|| json!({}))
-                .as_object_mut()
-                .unwrap()
-                .insert((*prop).to_owned(), json!(key));
-        }
-
-        let dir = std::env::temp_dir().join("wf_api_data_tests");
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join(format!("wire-{}.json", entries.len()));
-        std::fs::write(&path, serde_json::to_vec(&map).unwrap()).unwrap();
-        path
-    }
-
-    /// The published export must be language independent: CN text becomes the
-    /// internal language key, and values without a key are left alone.
+    /// The neutral transform already splits `RelicArcane` into
+    /// `ExportRelics` / `ExportArcane`; the publisher must keep both arrays.
     #[test]
-    fn neutral_exports_replace_text_with_internal_keys() {
-        let wire = write_wire_map(&[(
-            "/Lotus/Weapons/Braton",
-            "name",
-            "/Lotus/Language/Weapons/BratonName",
-        )]);
-
+    fn new_relic_arcane_shape_publishes_relics_and_arcane() {
         let mut pe: PublicExports = Default::default();
         pe.insert(
-            "ExportWeapons".to_owned(),
-            json!({ "ExportWeapons": [
-                { "uniqueName": "/Lotus/Weapons/Braton", "name": "布拉丁", "description": "无键" },
-                { "uniqueName": "/Lotus/Weapons/Unknown", "name": "也没有键" }
-            ]}),
+            "RelicArcane".to_owned(),
+            json!({
+                "ExportRelics": [{ "uniqueName": "/Lotus/Types/Game/Projections/T1VoidProjectionA" }],
+                "ExportArcane": [{ "uniqueName": "/Lotus/Upgrades/CosmeticEnhancers/Offensive/X" }]
+            }),
         );
 
-        let neutral = language_neutral_exports(&pe, &wire, &indexmap::IndexMap::new()).unwrap();
-        let items = neutral["ExportWeapons"]["ExportWeapons"]
-            .as_array()
-            .unwrap();
+        let bundle = build_bundle(&pe, None);
+        let get = |category: &str| {
+            let name = format!("data/Export{category}.json!00_");
+            let file = bundle
+                .files
+                .iter()
+                .find(|file| file.name.starts_with(&name))
+                .unwrap();
+            serde_json::from_slice::<Value>(&file.bytes).unwrap()
+        };
 
-        assert_eq!(items[0]["name"], "/Lotus/Language/Weapons/BratonName");
-        // no wire entry for the prop -> the incoming text is kept
-        assert_eq!(items[0]["description"], "无键");
-        assert_eq!(items[1]["name"], "也没有键");
-
-        // the input is untouched, it is still needed by the server side
-        assert_eq!(pe["ExportWeapons"]["ExportWeapons"][0]["name"], "布拉丁");
-    }
-
-    /// Text the wire map does not describe is still keyed when it belongs to
-    /// exactly one language key, which is how nested values without their own
-    /// `uniqueName` (relic rewards, recipe ingredients) are covered.
-    #[test]
-    fn neutral_exports_key_unmapped_text_by_unique_text() {
-        let wire = write_wire_map(&[(
-            "/Lotus/Weapons/Braton",
-            "name",
-            "/Lotus/Language/Weapons/BratonName",
-        )]);
-        let mut cn = indexmap::IndexMap::new();
-        cn.insert(
-            "/Lotus/Language/Weapons/BratonName".to_owned(),
-            "布拉丁".to_owned(),
-        );
-
-        let mut pe: PublicExports = Default::default();
-        pe.insert(
-            "ExportRelics".to_owned(),
-            json!({ "ExportRelics": [
-                { "uniqueName": "/Lotus/Relic/A", "name": "亚希 A1 遗物",
-                  "relicRewards": [ { "itemCount": 1, "name": "布拉丁" } ] }
-            ]}),
-        );
-
-        let neutral = language_neutral_exports(&pe, &wire, &cn).unwrap();
-        let relic = &neutral["ExportRelics"]["ExportRelics"][0];
-
-        // a reward has no `uniqueName` of its own, the text is matched instead
-        assert_eq!(
-            relic["relicRewards"][0]["name"],
-            "/Lotus/Language/Weapons/BratonName"
-        );
-        // a CN text no key claims is left alone
-        assert_eq!(relic["name"], "亚希 A1 遗物");
+        assert_eq!(get("Relics")["ExportRelics"].as_array().unwrap().len(), 1);
+        assert_eq!(get("Arcane")["ExportArcane"].as_array().unwrap().len(), 1);
+        assert!(bundle.index.contains("ExportRelics.json!00_"));
+        assert!(bundle.index.contains("ExportArcane.json!00_"));
     }
 
     /// Export files must not carry a language in their name any more, and must
@@ -502,8 +329,16 @@ mod tests {
         let bundle = build_bundle(&pe, None);
 
         // the index lists names relative to `data/`
-        assert!(bundle.index.contains("ExportWeapons.json!00_"), "{}", bundle.index);
-        assert!(bundle.index.contains("ExportRecipes.json!00_"), "{}", bundle.index);
+        assert!(
+            bundle.index.contains("ExportWeapons.json!00_"),
+            "{}",
+            bundle.index
+        );
+        assert!(
+            bundle.index.contains("ExportRecipes.json!00_"),
+            "{}",
+            bundle.index
+        );
         assert!(!bundle.index.contains("_zh"), "{}", bundle.index);
         assert!(!bundle.index.contains("data/"), "{}", bundle.index);
 

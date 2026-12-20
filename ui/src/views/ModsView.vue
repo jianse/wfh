@@ -4,6 +4,7 @@ import { useElementSize } from '@vueuse/core'
 import { RecycleScroller } from 'vue-virtual-scroller'
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
 import { useOUpgrades } from '@/util/localDB'
+import { neutralSearchText } from '@/lib/neutral'
 import { useCatalogStore } from '@/stores/catalog'
 import PosMod from '@/components/mods/PosMod.vue'
 
@@ -17,7 +18,9 @@ const list = computed(() => {
     (item) =>
       (item.name || '').toLowerCase().includes(q) ||
       (item.compatName || '').toLowerCase().includes(q) ||
-      (item.levelStats || []).some((lv) => (lv.stats || []).some((s) => s.toLowerCase().includes(q)))
+      (item.levelStats || []).some((lv) =>
+        (lv.stats || []).some((s) => neutralSearchText(s).toLowerCase().includes(q)),
+      ),
   )
 })
 
@@ -38,7 +41,7 @@ const lineCount = computed(() => Math.max(1, Math.floor(width.value / itemWidth)
     </div>
 
     <div class="page-tools">
-      <input v-model="catalog.modQuery" class="input" id="mods-search" type="text" placeholder="搜索振幅晶体…" />
+      <clearable-input v-model="catalog.modQuery" id="mods-search" type="text" placeholder="搜索振幅晶体…" />
       <div class="spacer"></div>
       <span class="meta" id="mods-count">{{ list.length }} / {{ items.length }}</span>
     </div>

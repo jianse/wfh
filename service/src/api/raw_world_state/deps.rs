@@ -4,36 +4,34 @@ use std::collections::HashMap;
 
 use axum::Json;
 use axum::Router;
-use axum::extract::DefaultBodyLimit;
-use axum::extract::Multipart;
 use axum::extract::Path;
 use axum::extract::Query;
 use axum::extract::State;
 use axum::routing::delete;
 use axum::routing::get;
-use axum::routing::patch;
 use axum::routing::post;
-use indexmap::IndexMap;
 use serde::Deserialize;
 use serde::Serialize;
-use tracing::info;
 
 use crate::AppState;
 use crate::api::BizError;
 use crate::api::BizResponse;
 use crate::api::BizResult;
 use crate::api::Page;
-use crate::api::Pager;
 use crate::api::RequireRoleLayer;
 use crate::api::Role;
-use crate::api::raw_world_state::parse::save_langs;
 use crate::api::raw_world_state::parse::save_sortie_modifiers;
 use wf_cache::GameLang;
 
 /// router for deps management
+///
+/// The language *read* surface: full-text search over a game language table and
+/// a key lookup. The tables are read from disk per request and released again —
+/// they are not kept in memory, and there is no language administration API.
 pub(crate) fn public_routes() -> Router<AppState> {
     Router::new()
-        .route("/lang", post(get_lang_items))
+        .route("/lang", get(get_lang_items))
+        .route("/langs/search", get(search_langs))
         .route("/game_langs", get(list_game_langs))
 }
 
@@ -56,28 +54,7 @@ pub(crate) fn authed_routes(state: AppState) -> Router<AppState> {
         )
         .route(
             "/wire/unclear",
-            post(set_wire_unclear).layer(RequireRoleLayer::at_least(state.clone(), Role::Admin)),
-        )
-        .route("/lang", patch(update_lang_item))
-        .route(
-            "/lang/{unique_name}",
-            delete(remove_lang_item).layer(RequireRoleLayer::at_least(state.clone(), Role::Admin)),
-        )
-        .route("/langs", get(list_langs).post(new_lang_item))
-        .route("/langs/search", get(search_langs))
-        .route(
-            "/langs/generate",
-            post(generate_langs).layer(RequireRoleLayer::at_least(state.clone(), Role::Admin)),
-        )
-        .route(
-            "/langs/generate_all",
-            post(generate_all_langs).layer(RequireRoleLayer::at_least(state.clone(), Role::Admin)),
-        )
-        .route(
-            "/langs/upload",
-            post(upload_langs)
-                .route_layer(DefaultBodyLimit::max(50 * 1024 * 1024))
-                .route_layer(RequireRoleLayer::at_least(state, Role::Admin)),
+            post(set_wire_unclear).layer(RequireRoleLayer::at_least(state, Role::Admin)),
         )
 }
 
@@ -96,32 +73,13 @@ impl From<(&String, &String)> for LangItem {
     }
 }
 
-async fn list_langs(
-    State(state): State<AppState>,
-    Query(pager): Query<Pager>,
-) -> BizResult<BizResponse<Page<LangItem>>> {
-    let deps = state.deps.deps.read().await;
-    let total = deps.languages.len() as u64;
-    let langs = deps
-        .languages
-        .iter()
-        .skip((pager.page * pager.page_size) as usize)
-        .take(pager.page_size as usize)
-        .map(Into::into)
-        .collect();
-    // Page::new(pager.page, pager.page_size, langs.len() as u64, langs)
-    Ok(BizResponse::ok_page(
-        pager.page,
-        pager.page_size,
-        total,
-        langs,
-    ))
-}
-
 /// Query parameters for language search.
 #[derive(Debug, Deserialize)]
 struct LangSearchQuery {
     q: String,
+    /// game language to search in; defaults to the canonical WeGame Chinese one
+    #[serde(default)]
+    lang: Option<String>,
     #[serde(default)]
     page: u64,
     #[serde(default = "default_lang_page_size")]
@@ -132,10 +90,19 @@ fn default_lang_page_size() -> u64 {
     20
 }
 
-/// Full-text search over language entries (jieba tokenized).
+/// Resolve the requested game language, defaulting to the canonical one.
+fn wanted_lang(id: Option<&str>) -> BizResult<GameLang> {
+    match id {
+        None => Ok(GameLang::CnZh),
+        Some(id) => GameLang::from_id(id)
+            .ok_or_else(|| BizError::custom(format!("unknown game language {id}"))),
+    }
+}
+
+/// Full-text search over a game language table (jieba tokenized).
 ///
-/// Returns the matched entries ordered by relevance. The result can be paged
-/// with `page` (0 based) and `page_size`.
+/// The table and its search index are opened for this request only; nothing is
+/// kept resident afterwards.
 async fn search_langs(
     State(state): State<AppState>,
     Query(query): Query<LangSearchQuery>,
@@ -150,10 +117,17 @@ async fn search_langs(
         ));
     }
 
-    let deps = state.deps.deps.read().await;
-    let index = deps
-        .lang_index
-        .as_ref()
+    let lang = wanted_lang(query.lang.as_deref())?;
+    // one read of the table, and the on-disk index is reused between searches
+    let (table, indexes) = state.deps.language_index(lang)?;
+    if table.is_empty() {
+        return Err(BizError::custom(format!(
+            "no {} language table on disk yet",
+            lang.id()
+        )));
+    }
+    let index = indexes
+        .get(&(lang.id().to_owned(), table.len()))
         .ok_or_else(|| BizError::custom("language search index is not ready"))?;
 
     let offset = query.page.saturating_mul(query.page_size) as usize;
@@ -165,11 +139,7 @@ async fn search_langs(
     let items = names
         .into_iter()
         .map(|unique_name| {
-            let value = deps
-                .languages
-                .get(&unique_name)
-                .cloned()
-                .unwrap_or_default();
+            let value = table.get(&unique_name).cloned().unwrap_or_default();
             LangItem { unique_name, value }
         })
         .collect();
@@ -182,113 +152,36 @@ async fn search_langs(
     ))
 }
 
-async fn new_lang_item(
-    State(state): State<AppState>,
-    Json(req): Json<LangItem>,
-) -> BizResult<BizResponse> {
-    let mut deps = state.deps.deps.write().await;
-    if deps.languages.contains_key(&req.unique_name) {
-        return Err(BizError::custom(format!(
-            "lang item {} already exists",
-            req.unique_name
-        )));
-    }
-    if let Some(index) = deps.lang_index.as_ref() {
-        index
-            .upsert(&req.unique_name, &req.value)
-            .map_err(|e| BizError::custom(e.to_string()))?;
-    }
-    deps.languages.insert(req.unique_name, req.value);
-    save_langs("data", &deps.languages)?;
-    Ok(BizResponse::ok())
-}
-
-async fn remove_lang_item(
-    State(state): State<AppState>,
-    Path(unique_name): Path<String>,
-) -> BizResult<BizResponse> {
-    let mut deps = state.deps.deps.write().await;
-    if let Some(index) = deps.lang_index.as_ref() {
-        index
-            .remove(&unique_name)
-            .map_err(|e| BizError::custom(e.to_string()))?;
-    }
-    deps.languages.shift_remove(&unique_name);
-    save_langs("data", &deps.languages)?;
-    Ok(BizResponse::ok())
-}
-
-async fn update_lang_item(
-    State(state): State<AppState>,
-    // Path(unique_name): Path<String>,
-    Json(req): Json<LangItem>,
-) -> BizResult<BizResponse> {
-    let unique_name = req.unique_name;
-    let mut deps = state.deps.deps.write().await;
-    if !deps.languages.contains_key(&unique_name) {
-        return Err(BizError::custom(format!(
-            "lang item {} not exists",
-            unique_name
-        )));
-    }
-    if let Some(index) = deps.lang_index.as_ref() {
-        index
-            .upsert(&unique_name, &req.value)
-            .map_err(|e| BizError::custom(e.to_string()))?;
-    }
-    deps.languages.insert(unique_name, req.value);
-    save_langs("data", &deps.languages)?;
-    Ok(BizResponse::ok())
-}
-
-async fn upload_langs(
-    State(state): State<AppState>,
-    mut multipart: Multipart,
-    // Multi(req): Json<HashMap<String, String>>,
-) -> BizResult<BizResponse> {
-    info!("upload langs");
-    while let Some(field) = multipart.next_field().await? {
-        let name = field
-            .name()
-            .ok_or(BizError::custom("formpart filed name is required!"))?;
-        if name == "file" {
-            // let mut buf = Vec::new();
-            let bytes = field.bytes().await?;
-
-            let langs = serde_json::from_slice::<IndexMap<String, String>>(&bytes)?;
-            let mut deps = state.deps.deps.write().await;
-            if let Some(index) = deps.lang_index.as_ref() {
-                index
-                    .rebuild(langs.iter().map(|(k, v)| (k.as_str(), v.as_str())))
-                    .map_err(|e| BizError::custom(e.to_string()))?;
-            }
-            deps.languages = langs;
-            save_langs("data", &deps.languages)?;
-            return Ok(BizResponse::ok());
-        }
-    }
-
-    Err(BizError::custom("required field \"file\" not exist!"))
-}
-
+/// Query parameters of the key lookup.
 #[derive(Debug, Deserialize)]
-pub struct LangItemsRequest {
-    names: Vec<String>,
+struct LangKeysQuery {
+    /// comma separated language keys
+    names: String,
+    /// game language to look the keys up in; defaults to the canonical one
+    #[serde(default)]
+    lang: Option<String>,
 }
 
-/// get lang items
-/// this endpoint is used to get the lang items from the deps
-/// uses `POST` method instead of `GET`, because the lang items may be too large to return in a GET request
+/// Get the texts of a list of language keys.
+///
+/// This is the language-neutral counterpart of reading a whole table: the
+/// backend resolves exactly the keys a client asks for, reads the table for the
+/// request and releases it again. A key without a text is `null`.
 async fn get_lang_items(
     State(state): State<AppState>,
-    Json(req): Json<LangItemsRequest>,
+    Query(query): Query<LangKeysQuery>,
 ) -> BizResult<BizResponse<HashMap<String, Option<String>>>> {
-    let deps = state.deps.deps.read().await;
+    let lang = wanted_lang(query.lang.as_deref())?;
+    let table = state.deps.language_table(lang)?;
 
     let mut res = HashMap::new();
-    for name in req.names {
-        let item = deps.languages.get(&name);
-        res.insert(name, item.cloned());
+    for name in query
+        .names
+        .split(',')
+        .map(str::trim)
+        .filter(|n| !n.is_empty())
+    {
+        res.insert(name.to_owned(), table.get(name).cloned());
     }
 
     Ok(BizResponse::ok_with(res))
@@ -412,6 +305,9 @@ struct WirePendingItem {
     prop: String,
     raw: String,
     candidates: Vec<String>,
+    /// why it is pending (`no_match`, `ambiguous`, ...)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reason: Option<String>,
     /// marked "unclear": still listed, but sorted to the end
     unclear: bool,
 }
@@ -480,6 +376,7 @@ async fn list_wire_pending(
                 prop: entry.prop,
                 raw: entry.raw,
                 candidates: entry.candidates,
+                reason: entry.reason,
                 unclear,
             }
         })
@@ -571,18 +468,6 @@ async fn set_wire_unclear(
     Ok(BizResponse::ok())
 }
 
-/// Regenerate the language table from the game CDN and persist it to
-/// `data/lang.cn_zh.json`; returns the number of entries.
-///
-/// On-demand counterpart of the periodic language sync job, so an administrator
-/// can trigger a refresh without waiting for the schedule.
-async fn generate_langs(State(state): State<AppState>) -> BizResult<BizResponse<usize>> {
-    let count = state.deps.generate_languages().await?;
-    // republish so the frontend i18n picks up the new language table
-    crate::data::publish_frontend_data(&state).await?;
-    Ok(BizResponse::ok_with(count))
-}
-
 /// One selectable game language, as advertised to the frontend picker.
 #[derive(Debug, Serialize)]
 struct GameLangItem {
@@ -590,7 +475,7 @@ struct GameLangItem {
     id: &'static str,
     /// human readable label, e.g. `国际服英文`
     label: &'static str,
-    /// whether the table has been generated and can be loaded
+    /// whether the table exists on disk and can be served
     available: bool,
     /// number of entries in the table (`0` when unavailable)
     entries: usize,
@@ -601,43 +486,29 @@ struct GameLangItem {
 /// List the game languages a client can choose from.
 ///
 /// The frontend renders its language picker from this and learns which
-/// `{data base}/lang*.json` files are actually loadable.
+/// `{data base}/locale/lang*.json` files are actually published. Existence is
+/// answered from the file system, so no language table has to be loaded.
 async fn list_game_langs(
     State(state): State<AppState>,
 ) -> BizResult<BizResponse<Vec<GameLangItem>>> {
-    let deps = state.deps.deps.read().await;
+    let dir = state.deps.data_dir();
 
-    let items = GameLang::ALL
-        .into_iter()
-        .map(|lang| {
-            let entries = deps.languages_for(lang).map_or(0, IndexMap::len);
-            GameLangItem {
-                id: lang.id(),
-                label: lang.label(),
-                available: entries > 0,
-                entries,
-                file: lang.table_file_name(),
-            }
-        })
-        .collect();
+    let mut items = Vec::new();
+    for lang in GameLang::ALL {
+        let path = dir.join(lang.table_file_name());
+        let available = std::fs::metadata(&path)
+            .map(|m| m.len() > 0)
+            .unwrap_or(false);
+        items.push(GameLangItem {
+            id: lang.id(),
+            label: lang.label(),
+            available,
+            // the exact entry count would mean parsing the whole table; the
+            // picker only needs to know whether the file is there
+            entries: 0,
+            file: lang.table_file_name(),
+        });
+    }
 
     Ok(BizResponse::ok_with(items))
-}
-
-/// Regenerate every supported game language table from its game CDN.
-///
-/// Returns the entry count per language. A language whose CDN fetch failed is
-/// logged and simply missing from the response, so the others still apply.
-async fn generate_all_langs(
-    State(state): State<AppState>,
-) -> BizResult<BizResponse<HashMap<String, usize>>> {
-    let synced = state.deps.generate_all_languages().await?;
-    // republish so the frontend picks up the new language tables
-    crate::data::publish_frontend_data(&state).await?;
-    Ok(BizResponse::ok_with(
-        synced
-            .into_iter()
-            .map(|(lang, count)| (lang.id().to_owned(), count))
-            .collect(),
-    ))
 }

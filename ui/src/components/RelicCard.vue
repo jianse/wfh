@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { rarityIcon, relicTierLabel, type RelicRow } from '@/lib/relic'
-import { useAuthStore } from '@/stores/auth'
-import { useUiStore } from '@/stores/ui'
-import RelicTransDialog from '@/components/dialogs/RelicTransDialog.vue'
+// import { useAuthStore } from '@/stores/auth'
+// import { useUiStore } from '@/stores/ui'
+// import RelicTransDialog from '@/components/dialogs/RelicTransDialog.vue'
 
 const props = defineProps<{
   relic: RelicRow
@@ -10,8 +10,8 @@ const props = defineProps<{
   matched?: Set<string>
 }>()
 
-const auth = useAuthStore()
-const ui = useUiStore()
+// const auth = useAuthStore()
+// const ui = useUiStore()
 
 const isMatched = (uniqueName: string) => props.matched?.has(uniqueName) ?? false
 </script>
@@ -20,7 +20,7 @@ const isMatched = (uniqueName: string) => props.matched?.has(uniqueName) ?? fals
   <article class="db-card relics" :data-tier="relic.tier">
     <div class="db-media icon">
       <img :src="relic.img" :alt="relic.name" loading="lazy" />
-      <button
+      <!-- <button
         v-if="auth.canAdmin"
         class="icon-btn relic-edit"
         title="编辑译文"
@@ -30,7 +30,7 @@ const isMatched = (uniqueName: string) => props.matched?.has(uniqueName) ?? fals
           <path d="M4 20h4L19 9l-4-4L4 16v4z" />
           <path d="M14 6l4 4" />
         </svg>
-      </button>
+      </button> -->
     </div>
     <div class="db-body">
       <div class="db-name">
@@ -53,7 +53,7 @@ const isMatched = (uniqueName: string) => props.matched?.has(uniqueName) ?? fals
           />
           <span class="relic-rname">
             <span v-if="reward.itemCount > 1">{{ reward.itemCount }} × </span
-            >{{ reward.name_t || reward.name }}
+            >{{ reward.name }}
           </span>
           <span v-if="reward.primeSellingPrice != null" class="relic-price">{{
             reward.primeSellingPrice

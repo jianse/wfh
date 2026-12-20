@@ -3,6 +3,13 @@ import Dexie, { liveQuery, type EntityTable } from 'dexie'
 import { computed, type ComputedRef, type Ref } from 'vue'
 import type { Observable } from 'rxjs'
 import { useGameLangStore } from '@/stores/gameLang'
+import { isInterpolated, resolveInterpolated, type Interpolated } from '@/lib/neutral'
+
+/**
+ * A text as the export publishes it before it is rendered for a language:
+ * a plain value (usually an internal language key) or an interpolated template.
+ */
+export type ExportedText = string | Interpolated
 
 export type StoreName =
   | 'Warframes'
@@ -364,6 +371,11 @@ export interface Upgrade {
   description?: string[]
   tags?: string[]
   isUtility?: boolean
+  /**
+   * Effect lines per rank. The backend publishes an effect the game interpolates
+   * a number into (`+15% 伤害`) as its template plus arguments; `translateKeys`
+   * renders those into text, which is what a view reads here.
+   */
   levelStats?: {
     stats: string[]
   }[]
@@ -560,14 +572,18 @@ export const useOCounts = () =>
 
 /**
  * Replace every string that is one of the game's internal language keys with
- * its text in `table`.
+ * its text in `table`, and render every interpolated value.
  *
  * A value that is not a key is returned unchanged, so this is safe to run over
- * any record.
+ * any record. An interpolated text is rendered through the same table, so a view
+ * that reads `levelStats[].stats[]` as text keeps working unchanged.
  */
 function translateKeys<T>(value: T, table: Record<string, string>): T {
   if (typeof value === 'string') {
     return (table[value] ?? value) as unknown as T
+  }
+  if (isInterpolated(value)) {
+    return resolveInterpolated(value, table) as unknown as T
   }
   if (Array.isArray(value)) {
     return value.map((item) => translateKeys(item, table)) as unknown as T
@@ -581,16 +597,12 @@ function translateKeys<T>(value: T, table: Record<string, string>): T {
 }
 
 /**
- * Read a dataset in the selected game language.
+ * A dataset whose texts have been rendered for the selected game language.
  *
- * The published export data is language independent: its text values are the
- * game's internal language keys (`/Lotus/Language/...`). Resolving them here
- * lets views keep reading plain `name` / `description` fields while still
- * following the language picker — the whole dataset is recomputed when the
- * language changes, which is what re-renders them.
- *
- * `arrange` optionally restores an ordering the database used to apply to the
- * raw values.
+ * The published export data is language independent: a text value is an internal
+ * language key (`/Lotus/Language/...`) or an interpolated template, and this type
+ * is that data once [`translateKeys`] has turned both into display text — which
+ * is why a view can keep declaring `string`.
  */
 function useTranslated<T>(
   source: Readonly<Ref<T[]>>,
@@ -598,6 +610,8 @@ function useTranslated<T>(
 ): ComputedRef<T[]> {
   const gameLang = useGameLangStore()
   return computed(() => {
+    // `translateKeys` turns every language key *and* every interpolated value
+    // into text, so the runtime shape is the declared one (`string` fields).
     const items = translateKeys(source.value, gameLang.table)
     return arrange ? arrange(items) : items
   })
@@ -640,12 +654,17 @@ export const useORelics = () =>
     ),
   )
 
-export const useORecipes = () =>
-  useTranslated(
+export const BLUEPRINT_TEMPLATE_KEY = '/Lotus/Language/Items/BlueprintAndItem'
+
+export const useORecipes = () =>{
+  const gameLang = useGameLangStore()
+  return useTranslated(
     useObservable(liveQuery(() => db.Recipes.toArray()) as unknown as Observable<Recipe[]>, {
       initialValue: [],
     }),
   )
+}
+
 
 export const useOWeapons = () =>
   useTranslated(

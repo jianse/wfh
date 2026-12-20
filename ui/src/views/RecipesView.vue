@@ -17,7 +17,7 @@ const mapped = computed(() =>
   recipes.value.map((r) => ({
     uniqueName: r.uniqueName,
     // 数据里存的是产物的名字，蓝图名要在当前语言下套模板拼出来
-    name: wf_t(r.uniqueName, 'name') || blueprintName(r.name),
+    name: blueprintName(r.name??''),
     img: IMG + r.textureLocation,
     tag: (r.resultType || '').split('/').pop() || '',
     // the backend names an ingredient in `ItemName`; `ItemType` is its unique

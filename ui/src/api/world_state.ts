@@ -181,6 +181,7 @@ export interface RawWorldState {
     current_reward: {
       name: string
       cost: number
+      count?: number
     }
   }
   Goals: {

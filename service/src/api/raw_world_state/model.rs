@@ -408,6 +408,9 @@ pub enum CalendarEvent {
         title: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         desc: Option<String>,
+        /// `desc` 是 `|VAR|` 模板键时，这里放插值参数，由前端按当前语言插值
+        #[serde(rename = "descVars", skip_serializing_if = "Option::is_none")]
+        desc_vars: Option<HashMap<String, String>>,
     },
     #[serde(rename = "CET_REWARD")]
     Reward {
@@ -422,9 +425,18 @@ pub enum CalendarEvent {
         name: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         desc: Option<String>,
+        /// 同 `Challenge::desc_vars`
+        #[serde(rename = "descVars", skip_serializing_if = "Option::is_none")]
+        desc_vars: Option<HashMap<String, String>>,
     },
     #[serde(rename = "CET_BIRTHDAY")]
-    Birthday { title: String, desc: String },
+    Birthday {
+        title: String,
+        desc: String,
+        /// 同 `Challenge::desc_vars`
+        #[serde(rename = "descVars", skip_serializing_if = "Option::is_none")]
+        desc_vars: Option<HashMap<String, String>>,
+    },
 }
 
 #[serde_as]
@@ -482,6 +494,10 @@ pub struct Challenge {
     /// challenge description, added by me
     #[serde(rename = "Desc", skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+
+    /// `Desc` 是 `|VAR|` 模板键时，这里放插值参数，由前端按当前语言插值
+    #[serde(rename = "DescVars", skip_serializing_if = "Option::is_none")]
+    pub desc_vars: Option<HashMap<String, String>>,
 
     /// challenge xp, added by me
     #[serde(rename = "Xp", skip_serializing_if = "Option::is_none")]
@@ -1160,6 +1176,17 @@ pub struct Variant {
         skip_serializing_if = "Option::is_none"
     )]
     pub modifier_description: Option<String>,
+
+    /// `modifierName` 是 `|VAR|` 模板键时，这里放插值参数
+    #[serde(rename = "modifierNameVars", skip_serializing_if = "Option::is_none")]
+    pub modifier_name_vars: Option<HashMap<String, String>>,
+
+    /// 同 `modifier_name_vars`
+    #[serde(
+        rename = "modifierDescriptionVars",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub modifier_description_vars: Option<HashMap<String, String>>,
 
     pub node: String,
 

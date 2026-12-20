@@ -159,12 +159,6 @@ const router = createRouter({
           component: wfhView('UsersView'),
         },
         {
-          path: 'languages',
-          name: 'wfh-languages',
-          meta: { role: 'admin' },
-          component: wfhView('LanguagesView'),
-        },
-        {
           path: 'wire',
           name: 'wfh-wire',
           meta: { role: 'admin' },

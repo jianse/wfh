@@ -4,6 +4,8 @@ import { useTimestamp } from '@vueuse/core'
 import { get_raw_world_state, force_reload, type RawWorldState } from '@/api/world_state'
 import { useUiStore } from '@/stores/ui'
 import { useAuthStore } from '@/stores/auth'
+import { useGameLangStore } from '@/stores/gameLang'
+import { resolveWorldState } from '@/lib/ws-lang'
 import { useWorldStatePrefsStore, type WorldStateSection } from '@/stores/world_state_prefs'
 import {
   CyclesPanel,
@@ -81,7 +83,12 @@ const byKey = (k: WorldStateSection) => SECTIONS.find((s) => s.key === k)
 const enabled = computed(() =>
   prefs.enabledSections.map((k) => byKey(k)).filter((s): s is Section => !!s)
 )
-const raw = ref<RawWorldState>()
+const gameLang = useGameLangStore()
+/** 后端返回的原始负载（文本值是内部语言键），解析成当前语言后才是 `raw` */
+const fetched = ref<RawWorldState>()
+const raw = computed(() =>
+  fetched.value ? resolveWorldState(fetched.value, gameLang.table) : undefined,
+)
 const loading = ref(false)
 const autoRefresh = ref(true)
 const now = useTimestamp({ interval: 1000 })
@@ -93,7 +100,7 @@ async function fetchWorldState(force = false) {
   try {
     const res = force ? await force_reload() : await get_raw_world_state()
     if (res?.data) {
-      raw.value = res.data
+      fetched.value = res.data
       lastFetch.value = Date.now()
     }
   } catch {

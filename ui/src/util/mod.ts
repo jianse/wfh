@@ -70,7 +70,7 @@ export function getModClass(mod: Upgrade): ModClass {
     return 'Peculiar'
   }
 
-  if (mod.compatName === '典籍') {
+  if (mod.compatName === '典籍' || mod.compatName === 'Tome') {
     return 'Tome'
   }
 

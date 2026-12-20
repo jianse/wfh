@@ -4,8 +4,8 @@ import DataPager from '@/components/DataPager.vue'
 import ClearableInput from '@/components/ClearableInput.vue'
 import { useUiStore } from '@/stores/ui'
 import { list_wire_pending, resolve_wire, set_wire_unclear, type WirePending } from '@/api/wire'
-import { search_langs, type LangItem } from '@/api/langs'
-import { get_lang_items, reload } from '@/api/deps'
+import { get_lang_items, search_langs, type LangItem } from '@/api/langs'
+import { reload } from '@/api/deps'
 
 const ui = useUiStore()
 
@@ -19,8 +19,8 @@ const query = ref('')
 /** 存疑筛选：'' 全部 / 'unclear' 仅存疑 / 'clear' 排除存疑 */
 const unclearFilter = ref('')
 
-/** 候选项 / 搜索结果的译文缓存 */
-const langs = ref<Record<string, string | undefined>>({})
+/** 候选项 / 搜索结果的译文缓存（后端取不到的键为 null） */
+const langs = ref<Record<string, string | null | undefined>>({})
 /** 每行单选的候选项 */
 const selected = reactive<Record<string, string>>({})
 /** 每行的搜索词 */

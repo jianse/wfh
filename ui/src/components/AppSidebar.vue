@@ -136,11 +136,6 @@ const adminItems = computed(() => {
         icon: '<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 5.5a3 3 0 0 1 0 5.8M18.5 20a6 6 0 0 0-3-5.2"/>',
       },
       {
-        view: 'languages',
-        label: '语言管理',
-        icon: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',
-      },
-      {
         view: 'wire',
         label: '语言映射',
         icon: '<path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.5-1.5"/>',

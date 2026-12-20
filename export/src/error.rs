@@ -27,6 +27,12 @@ pub enum ExportError {
 
     #[error("no export catgory {0} found")]
     NoSuchExport(String),
+
+    #[error("no export catgory found")]
+    CacheNotAvaliable,
+
+    #[error(transparent)]
+    RegexError(#[from] regex::Error),
 }
 
 pub(crate) type Result<T> = std::result::Result<T, ExportError>;

@@ -134,3 +134,72 @@ pub fn get_u64(obj: &serde_json::Value, key: &str) -> Result<u64> {
         .as_u64()
         .ok_or(ExportError::JsonParse("not a u64".to_string()))
 }
+
+pub fn set_property(
+    obj: &mut serde_json::Value,
+    key: &str,
+    value: serde_json::Value,
+) -> Result<()> {
+    let obj = obj
+        .as_object_mut()
+        .ok_or(ExportError::JsonParse("not an object".to_string()))?;
+    obj.insert(key.to_string(), value);
+
+    Ok(())
+}
+
+pub fn path<'a>(obj: &'a serde_json::Value, path: &str) -> Option<&'a serde_json::Value> {
+    let mut tmp = Some(obj);
+    for part in path.split('.') {
+        match part.parse::<usize>() {
+            Ok(i) => {
+                tmp = tmp.and_then(|e| e.get(i));
+            }
+            Err(_) => {
+                tmp = tmp.and_then(|e| e.get(part));
+            }
+        }
+    }
+    return tmp;
+}
+pub fn path_mut<'a>(
+    obj: &'a mut serde_json::Value,
+    path: &str,
+) -> Option<&'a mut serde_json::Value> {
+    let mut tmp = Some(obj);
+    for part in path.split('.') {
+        match part.parse::<usize>() {
+            Ok(i) => {
+                tmp = tmp.and_then(|e| e.get_mut(i));
+            }
+            Err(_) => {
+                tmp = tmp.and_then(|e| e.get_mut(part));
+            }
+        }
+    }
+
+    tmp
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn test_path_mut() {
+        let mut json = json!({
+            "a": [
+                {
+                    "b": 1
+                }
+            ]
+        });
+
+        let p = path_mut(&mut json, "c");
+
+        // assert_eq!(p, &mut serde_json::Value::Null);
+
+        dbg!(json);
+    }
+}

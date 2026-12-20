@@ -94,7 +94,7 @@ impl SentientOutpost {
                 activation,
                 expiry,
                 node,
-                node_name: Some(deps.get_language(&region.name)),
+                node_name: Some(region.name.to_owned()),
                 mission_type: Some(deps.get_mission_type_by_tag(&region.mission_type)),
             }
         } else {
@@ -120,25 +120,25 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
     // goals
     for goal in raw.goals.iter_mut() {
         // goal's desc actually is goal's name
-        goal.desc = deps.get_language(&goal.desc);
+        goal.desc = goal.desc.to_owned();
 
         // goal's node
         if let Some(node) = goal.node.as_mut()
             && let Some(region) = deps.get_region(node)
         {
-            *node = region.with_plant(deps);
+            *node = region.with_plant();
         };
 
         // only exist in "GhoulEmergence"
         if let Some(victim_node) = goal.victim_node.as_mut()
             && let Some(region) = deps.get_region(victim_node)
         {
-            *victim_node = region.with_plant(deps);
+            *victim_node = region.with_plant();
         };
 
         // goal's tooltip actually is goal's desc
         if let Some(tooltip) = goal.tooltip.as_mut() {
-            *tooltip = deps.get_language(tooltip);
+            *tooltip = tooltip.to_owned();
         }
 
         if let Some(reward) = goal.reward.as_mut() {
@@ -156,7 +156,7 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
     for alert in raw.alerts.iter_mut() {
         // alert.mission_info.location
         if let Some(region) = deps.get_region(&alert.mission_info.location) {
-            alert.mission_info.location = region.with_plant(deps);
+            alert.mission_info.location = region.with_plant();
         };
 
         // alert.mission_info.mission_type
@@ -164,7 +164,7 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
             deps.get_mission_type_by_tag(&alert.mission_info.mission_type);
 
         if let Some(desc_text) = alert.mission_info.desc_text.as_mut() {
-            *desc_text = deps.get_language(desc_text);
+            *desc_text = desc_text.to_owned();
         }
         // translate alert.mission_info.rewards
         translate_reward(&mut alert.mission_info.mission_reward, deps)?;
@@ -174,7 +174,7 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
     for mission in raw.active_missions.iter_mut() {
         // mission.node
         if let Some(region) = deps.get_region(&mission.node) {
-            mission.node = region.with_plant(deps);
+            mission.node = region.with_plant();
         };
 
         // mission.mission_type
@@ -185,7 +185,7 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
     for void_storm in raw.void_storms.iter_mut() {
         // void_storm.node
         if let Some(region) = deps.get_region(&void_storm.node) {
-            void_storm.node = region.with_plant(deps);
+            void_storm.node = region.with_plant();
             void_storm.mission_type = Some(deps.get_mission_type_by_tag(&region.mission_type));
         };
     }
@@ -204,7 +204,7 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
         for mission in lite_sortie.missions.iter_mut() {
             // mission.node
             if let Some(region) = deps.get_region(&mission.node) {
-                mission.node = region.with_plant(deps);
+                mission.node = region.with_plant();
             };
             mission.mission_type = deps.get_mission_type_by_tag(&mission.mission_type);
         }
@@ -222,14 +222,17 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
     for sortie in raw.sorties.iter_mut() {
         for variant in sortie.variants.iter_mut() {
             if let Some(region) = deps.get_region(&variant.node) {
-                variant.node = region.with_plant(deps);
+                variant.node = region.with_plant();
             };
             variant.mission_type = deps.get_mission_type_by_tag(&variant.mission_type);
 
-            // translate modifiers
+            // 修正器保留语言键，模板参数随负载一起给前端插值
             if let Some(modifier) = deps.get_sortie_modifier(&variant.modifier_type) {
-                variant.modifier_name = Some(modifier.name(deps));
-                variant.modifier_description = Some(modifier.description(deps));
+                let vars = (!modifier.vars.is_empty()).then(|| modifier.vars.clone());
+                variant.modifier_name = Some(modifier.name.clone());
+                variant.modifier_name_vars = vars.clone();
+                variant.modifier_description = Some(modifier.description.clone());
+                variant.modifier_description_vars = vars;
             } else {
                 warn!("unknown modifier type: {}", variant.modifier_type);
                 variant.modifier_name = Some(variant.modifier_type.clone())
@@ -241,7 +244,7 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
     for trader in raw.void_traders.iter_mut() {
         // trader.node
         if let Some(region) = deps.get_region(&trader.node) {
-            trader.node = region.with_plant(deps);
+            trader.node = region.with_plant();
         };
 
         // translate manifest
@@ -256,7 +259,7 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
     for trader in raw.prime_vault_traders.iter_mut() {
         // trader.node
         if let Some(region) = deps.get_region(&trader.node) {
-            trader.node = region.with_plant(deps);
+            trader.node = region.with_plant();
         };
 
         for item in trader.manifest.iter_mut() {
@@ -268,12 +271,15 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
         }
     }
 
-    // night wave
+    // night wave：名称与描述都是语言键，`|COUNT|` 交给前端按当前语言插值
     for challenge in raw.season_info.active_challenges.iter_mut() {
-        let c = deps.get_nightwave_challenge(&challenge.challenge);
-        if let Some(c) = c {
+        if let Some(c) = deps.get_nightwave_challenge(&challenge.challenge) {
             challenge.name = Some(c.name.clone());
-            challenge.description = Some(c.description.replace("|COUNT|", &c.required.to_string()));
+            challenge.description = Some(c.description.clone());
+            challenge.desc_vars = Some(HashMap::from([(
+                "COUNT".to_owned(),
+                c.required.to_string(),
+            )]));
             challenge.xp = Some(c.standing);
         }
     }
@@ -282,7 +288,7 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
     for invasion in raw.invasions.iter_mut() {
         // invasion.node
         if let Some(region) = deps.get_region(&invasion.node) {
-            invasion.node = region.with_plant(deps);
+            invasion.node = region.with_plant();
         };
 
         if let Some(reward) = invasion.attacker_reward.as_mut() {
@@ -346,8 +352,8 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
         for var in conquest.variables.iter_mut() {
             let r = if let Some(pair) = deps.conquests.variables.get(var) {
                 TVariable {
-                    name: deps.get_language(&pair.name),
-                    desc: deps.get_language(&pair.description),
+                    name: pair.name.to_owned(),
+                    desc: pair.description.to_owned(),
                 }
             } else {
                 warn!("unknown conquest risk: {}", var);
@@ -370,8 +376,8 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
                     "CT_LAB" => {
                         if let Some(pair) = deps.conquests.deviations.lab.get(&d.deviation) {
                             // *var = pair.clone();
-                            d.deviation = deps.get_language(&pair.name);
-                            d.deviation_desc = Some(deps.get_language(&pair.description));
+                            d.deviation = pair.name.to_owned();
+                            d.deviation_desc = Some(pair.description.to_owned());
                         } else {
                             warn!("unknown conquest deviation: {}", d.deviation);
                         }
@@ -379,8 +385,8 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
                     "CT_HEX" => {
                         if let Some(pair) = deps.conquests.deviations.hex.get(&d.deviation) {
                             // *var = pair.clone();
-                            d.deviation = deps.get_language(&pair.name);
-                            d.deviation_desc = Some(deps.get_language(&pair.description));
+                            d.deviation = pair.name.to_owned();
+                            d.deviation_desc = Some(pair.description.to_owned());
                         } else {
                             warn!("unknown conquest deviation: {}", d.deviation);
                         }
@@ -395,8 +401,8 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
                 for risk in d.risks.iter_mut() {
                     let r = if let Some(pair) = deps.conquests.risks.get(risk) {
                         TRisk {
-                            name: deps.get_language(&pair.name),
-                            desc: deps.get_language(&pair.description),
+                            name: pair.name.to_owned(),
+                            desc: pair.description.to_owned(),
                         }
                     } else {
                         warn!("unknown conquest risk: {}", risk);
@@ -421,14 +427,12 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
                 // todo!("birthday event")
                 if let Some(name) = deps.hex_calender.birthday.get(&day.day) {
                     day.events.push(CalendarEvent::Birthday {
-                        title: deps.get_language(HexCalendar::BIRTHDAY_TITLE),
-                        desc: deps.embed_args(
-                            &deps.get_language(HexCalendar::BIRTHDAY_DESC),
-                            &HashMap::from([(
-                                HexCalendar::BIRTHDAY_VAR_NAME.to_owned(),
-                                name.to_owned(),
-                            )]),
-                        ),
+                        title: HexCalendar::BIRTHDAY_TITLE.to_owned(),
+                        desc: HexCalendar::BIRTHDAY_DESC.to_owned(),
+                        desc_vars: Some(HashMap::from([(
+                            HexCalendar::BIRTHDAY_VAR_NAME.to_owned(),
+                            name.to_owned(),
+                        )])),
                     });
                 } else {
                     warn!("unknown birthday event: {}", day.day);
@@ -443,11 +447,12 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
                         challenge,
                         title,
                         desc,
+                        desc_vars,
                     } => {
                         if let Some(c) = deps.hex_calender.challenges.get(challenge) {
-                            *title = Some(deps.get_language(&c.name));
-                            let temp = deps.get_language(&c.description);
-                            *desc = Some(deps.embed_args(&temp, &c.vars));
+                            *title = Some(c.name.to_owned());
+                            *desc = Some(c.description.to_owned());
+                            *desc_vars = (!c.vars.is_empty()).then(|| c.vars.clone());
                         } else {
                             warn!("unknown challenge: {}", challenge);
                         }
@@ -464,11 +469,12 @@ pub async fn fill_raw_world_state(raw: &mut RawWorldState, deps: &Deps) -> BizRe
                         upgrade,
                         name,
                         desc,
+                        desc_vars,
                     } => {
                         if let Some(u) = deps.hex_calender.upgrades.get(upgrade) {
-                            *name = Some(deps.get_language(&u.name));
-                            let temp = deps.get_language(&u.description);
-                            *desc = Some(deps.embed_args(&temp, &u.vars));
+                            *name = Some(u.name.to_owned());
+                            *desc = Some(u.description.to_owned());
+                            *desc_vars = (!u.vars.is_empty()).then(|| u.vars.clone());
                         } else {
                             warn!("unknown upgrade: {}", upgrade);
                         }
@@ -491,12 +497,24 @@ pub fn from_time(t: DateTime<Utc>, deps: &Deps) -> super::model::SteelPath {
     let s_over = remain % (7 * 24 * 60 * 60);
     let index = (remain / (7 * 24 * 60 * 60)) as usize;
     let current_reward = deps.steel_path.rotation.get(index).unwrap().clone();
+    let current_reward = SteelPathStoreItem {
+        name: current_reward.display_name(deps),
+        ..current_reward
+    };
 
     let activation = t - Duration::seconds(s_over as i64);
 
     let expiry = activation + Days::new(7);
 
-    let evergreen = deps.steel_path.evergreen.clone();
+    let evergreen = deps
+        .steel_path
+        .evergreen
+        .iter()
+        .map(|item| SteelPathStoreItem {
+            name: item.display_name(deps),
+            ..item.clone()
+        })
+        .collect();
 
     super::model::SteelPath {
         activation,
@@ -578,8 +596,12 @@ pub async fn load_bundles<P: AsRef<Path>>(
 #[derive(Debug, Deserialize)]
 pub struct OtherItem {
     pub unique_name: String,
+    /// 名称（历史遗留的中文）
     pub name: String,
+    /// 名称的语言键，有它就优先用
+    pub name_id: Option<String>,
     pub description: Option<String>,
+    pub description_id: Option<String>,
 }
 
 /// other items for wegame wf
@@ -861,6 +883,7 @@ pub struct CalendarUpgrade {
 
 #[derive(Debug, Deserialize, Serialize, Clone)]
 pub struct SortieModifier {
+    /// 语言键；插值参数在 `vars` 里，由前端按当前语言套模板
     pub name: String,
     pub description: String,
     #[serde(
@@ -868,18 +891,6 @@ pub struct SortieModifier {
         skip_serializing_if = "HashMap::is_empty"
     )]
     pub vars: HashMap<String, String>,
-}
-
-impl SortieModifier {
-    pub fn name(&self, deps: &Deps) -> String {
-        let name = deps.get_language(&self.name);
-        deps.embed_args(&name, &self.vars)
-    }
-
-    pub fn description(&self, deps: &Deps) -> String {
-        let template = deps.get_language(&self.description);
-        deps.embed_args(&template, &self.vars)
-    }
 }
 
 fn load_sortie_modifiers<P: AsRef<Path>>(
@@ -985,84 +996,59 @@ fn lang_cache_dir<P: AsRef<Path>>(cache_dir: P, lang: GameLang) -> PathBuf {
 /// named per language.
 const LEGACY_LANG_FILE: &str = "lang.json";
 
-/// Load the canonical WeGame Chinese table (`data/lang.cn_zh.json`).
+/// Read the game language table of `lang` from the deps data directory.
 ///
-/// Falls back to the historical `data/lang.json`, so an existing deployment
-/// keeps its table until the next sync rewrites it under the new name.
-fn load_languages<P: AsRef<Path>>(dir: P) -> BizResult<IndexMap<String, String>> {
+/// The tables are **not** kept in memory: they live in `data/lang.<id>.json`
+/// and are read when a caller actually needs them (an export transform, a
+/// language search, a key lookup), then dropped again — a table is ~18 MB of
+/// JSON, and the backend itself is language neutral.
+///
+/// The canonical WeGame Chinese table falls back to the historical
+/// `data/lang.json`, so an existing deployment keeps working until the next
+/// sync rewrites it under the new name.
+pub fn read_lang_table<P: AsRef<Path>>(
+    dir: P,
+    lang: GameLang,
+) -> BizResult<IndexMap<String, String>> {
     let dir = dir.as_ref();
-    let current = dir.join(GameLang::CnZh.table_file_name());
-    let path = if fs::exists(&current)? {
-        current
-    } else {
+    let mut path = dir.join(lang.table_file_name());
+    if !fs::exists(&path)? && lang == GameLang::CnZh {
         let legacy = dir.join(LEGACY_LANG_FILE);
         if fs::exists(&legacy)? {
             info!("using the legacy {LEGACY_LANG_FILE} for the CN language table");
+            path = legacy;
         }
-        legacy
-    };
+    }
 
-    if fs::exists(&path)? {
-        let mut file = File::open(path)?;
-        let mut reader = BufReader::new(&mut file);
-        let res: IndexMap<String, String> = serde_json::from_reader(&mut reader)?;
-        Ok(res)
-    } else {
+    if !fs::exists(&path)? {
         info!(
-            "no {} found, using default",
-            GameLang::CnZh.table_file_name()
+            "no {} on disk, using an empty table",
+            lang.table_file_name()
         );
-        Ok(IndexMap::new())
+        return Ok(IndexMap::new());
     }
+
+    let file = File::open(path)?;
+    let mut reader = BufReader::new(file);
+    Ok(serde_json::from_reader(&mut reader)?)
 }
 
-/// Load the persisted table of a single game language, if it has been generated.
-fn load_lang_file<P: AsRef<Path>>(
-    dir: P,
-    lang: GameLang,
-) -> BizResult<Option<IndexMap<String, String>>> {
-    let file = dir.as_ref().join(lang.table_file_name());
-    if !fs::exists(&file)? {
-        return Ok(None);
-    }
-    let mut file = File::open(file)?;
-    let mut reader = BufReader::new(&mut file);
-    let res: IndexMap<String, String> = serde_json::from_reader(&mut reader)?;
-    if res.is_empty() {
-        return Ok(None);
-    }
-    Ok(Some(res))
-}
-
-/// Load every non-canonical game language table present in the deps data
-/// directory (the canonical WeGame Chinese one is `deps.languages`).
-fn load_game_langs<P: AsRef<Path>>(dir: P) -> BizResult<HashMap<GameLang, IndexMap<String, String>>> {
-    let mut res = HashMap::new();
-    for lang in GameLang::ALL {
-        if lang == GameLang::CnZh {
-            continue;
-        }
-        match load_lang_file(&dir, lang) {
-            Ok(Some(table)) => {
-                info!("loaded {} language entries for {}", table.len(), lang.id());
-                res.insert(lang, table);
-            }
-            Ok(None) => info!("no {} language table yet", lang.id()),
-            Err(err) => warn!("failed to load {} language table: {err}", lang.id()),
-        }
-    }
-    Ok(res)
+/// Read the canonical WeGame Chinese table (`data/lang.cn_zh.json`).
+pub fn read_cn_lang_table<P: AsRef<Path>>(dir: P) -> BizResult<IndexMap<String, String>> {
+    read_lang_table(dir, GameLang::CnZh)
 }
 
 /// Language table used for the wire cross-reference: the international
 /// (Steam / DE) Chinese table, which lines up with the international public
 /// export (unlike the CN/wegame game language).
 ///
-/// Returns `None` on failure; the wire generation then falls back to the loaded
-/// `data/lang.cn_zh.json`.
+/// The table is read from the game resources (and cached on disk, shared with
+/// the `intl_zh` game language). It is used while the wire map is regenerated
+/// and dropped right after, so it never stays resident.
+///
+/// Returns `None` on failure; the wire generation then falls back to the
+/// WeGame Chinese table, which is what the deps data already holds.
 async fn fetch_wire_lang(client: &Client, cache_dir: &Path) -> Option<IndexMap<String, String>> {
-    // share the cache with the international Chinese game language table, so a
-    // later `generate_language(IntlZh)` does not download it a second time
     let dir = lang_cache_dir(cache_dir, GameLang::IntlZh);
     match wf_cache::fetch_languages(client, dir, GameLang::IntlZh).await {
         Ok(langs) if !langs.is_empty() => Some(langs),
@@ -1075,6 +1061,28 @@ async fn fetch_wire_lang(client: &Client, cache_dir: &Path) -> Option<IndexMap<S
             None
         }
     }
+}
+
+/// The other game language tables, read from disk when they have been synced.
+///
+/// Used to reject a template a client could not resolve in another language;
+/// a missing table simply does not constrain the search.
+fn read_other_lang_tables<P: AsRef<Path>>(
+    dir: P,
+    skip: GameLang,
+) -> Vec<(GameLang, IndexMap<String, String>)> {
+    let mut out = Vec::new();
+    for lang in GameLang::ALL {
+        if lang == skip {
+            continue;
+        }
+        match read_lang_table(&dir, lang) {
+            Ok(table) if !table.is_empty() => out.push((lang, table)),
+            Ok(_) => info!("no {} language table on disk yet", lang.id()),
+            Err(err) => warn!("failed to read {} language table: {err}", lang.id()),
+        }
+    }
+    out
 }
 
 /// Persist the table of `lang` into the deps data directory.
@@ -1090,12 +1098,6 @@ pub fn save_langs_for<P: AsRef<Path>>(
     let json = serde_json::to_string(langs)?;
     fs::write(file, json)?;
     Ok(())
-}
-
-/// Persist the canonical WeGame Chinese table into the deps data directory
-/// (`data/lang.cn_zh.json`).
-pub fn save_langs<P: AsRef<Path>>(dir: P, langs: &IndexMap<String, String>) -> BizResult<()> {
-    save_langs_for(dir, GameLang::CnZh, langs)
 }
 
 fn load_steel_path<P: AsRef<Path>>(dir: P) -> BizResult<SteelPath> {
@@ -1115,6 +1117,8 @@ fn load_steel_path<P: AsRef<Path>>(dir: P) -> BizResult<SteelPath> {
 pub struct SortieBoss {
     unique_name: String,
     name: String,
+    /// 语言键（`sortie_bosses.json` 里已有 `name_id`，`name` 是历史遗留的中文）
+    name_id: Option<String>,
 }
 
 #[derive(Debug, Default)]
@@ -1171,6 +1175,7 @@ impl DepState {
             data_dir: data_dir.as_ref().to_path_buf(),
             cache_dir: cache_dir.as_ref().to_path_buf(),
             client,
+            lang_indexes: std::sync::Mutex::new(HashMap::new()),
         }
     }
 }
@@ -1182,6 +1187,15 @@ pub struct DepState {
     data_dir: PathBuf,
     cache_dir: PathBuf,
     client: Client,
+    /// Search indexes of the game language tables, keyed by
+    /// `(lang id, table length)`.
+    ///
+    /// The index itself lives on disk (`cache/search/<lang>/`) and is memory
+    /// mapped, so keeping the *handle* alive is cheap; what this avoids is
+    /// re-opening it and re-reading the language table on every search. A
+    /// regenerated table changes its length, which misses the cache and rebuilds,
+    /// so an entry can not go stale.
+    lang_indexes: std::sync::Mutex<HashMap<(String, usize), LangIndex>>,
 }
 
 impl DepState {
@@ -1219,8 +1233,6 @@ impl DepState {
 
         let dir = data_dir;
 
-        let languages = load_languages(data_dir)?;
-        let loaded_game_langs = load_game_langs(data_dir)?;
         let factions = load_factions(data_dir)?;
         let mission_types = load_mission_types(data_dir)?;
 
@@ -1247,45 +1259,48 @@ impl DepState {
         let hex_calender = load_hex_calendar(data_dir)?;
 
         // The public export is the international one, so cross-reference it with
-        // the international Chinese language table (not the CN/wegame one).
+        // the international Chinese language table (not the CN/wegame one). Every
+        // language table below is read for this transform only and dropped again
+        // when it returns: the deps never keep one resident.
         let wire_lang = fetch_wire_lang(client, cache_dir).await;
+        let table = match &wire_lang {
+            Some(table) => table.clone(),
+            None => read_cn_lang_table(data_dir)?,
+        };
+        let lang_id = if wire_lang.is_some() {
+            GameLang::IntlZh.id()
+        } else {
+            GameLang::CnZh.id()
+        };
+        let other_tables_owned = read_other_lang_tables(
+            data_dir,
+            GameLang::from_id(lang_id).unwrap_or(GameLang::CnZh),
+        );
+        let other_tables: Vec<&IndexMap<String, String>> =
+            other_tables_owned.iter().map(|(_, table)| table).collect();
 
-        let pe = PE::new(client, cache_dir, dir.join("wire.json"), &languages)
-            .with_wire_refresh(true)
-            .with_wire_lang(wire_lang.as_ref());
-        let (pe_data, pe_index) = pe.fetch_transform_all().await?;
+        let (pe_data, pe_index) = {
+            let pe = PE::new(client, cache_dir, dir.join("wire.json"), &table)
+                .with_wire_refresh(true)
+                .with_wire_lang(wire_lang.as_ref())
+                .with_wire_langs(lang_id, &other_tables);
+            pe.fetch_transform_all().await?
+        };
+        // the language tables are no longer needed, release them
+        drop(other_tables);
+        drop(other_tables_owned);
+        drop(wire_lang);
+        drop(table);
 
         let nightwave_challenges = build_nw_challenges(&pe_data)?;
 
-        let lang_index = match LangIndex::ensure(
-            cache_dir.join("search"),
-            languages.iter().map(|(k, v)| (k.as_str(), v.as_str())),
-        ) {
-            Ok(index) => Some(index),
-            Err(err) => {
-                warn!("failed to build language search index: {err}");
-                None
-            }
-        };
-
         {
             let mut deps = self.deps.write().await;
-
-            // A language table may have been generated from its CDN while this
-            // (slow) export load was running. The copy read from disk wins,
-            // because generating persists what it fetched, but a table that
-            // only exists in memory must survive this wholesale replacement.
-            let mut game_langs = loaded_game_langs;
-            for (lang, table) in std::mem::take(&mut deps.game_langs) {
-                game_langs.entry(lang).or_insert(table);
-            }
 
             *deps = Deps {
                 regions,
                 mission_types,
                 factions,
-                languages,
-                game_langs,
                 steel_path,
                 sortie_bosses,
                 sortie_modifiers,
@@ -1298,7 +1313,6 @@ impl DepState {
                 the_circuit,
                 conquests,
                 hex_calender,
-                lang_index,
                 is_initialized: true,
             };
         }
@@ -1323,43 +1337,64 @@ impl DepState {
         &self.cache_dir
     }
 
-    /// Replace the whole canonical language table: rebuild the search index,
-    /// swap it into memory and persist it to `data/lang.cn_zh.json`.
+    /// The language table of `lang`, read from `data/lang.<id>.json` **on
+    /// demand**.
     ///
-    /// Returns early when the new table is identical to the current one.
-    pub async fn replace_languages(&self, langs: IndexMap<String, String>) -> BizResult<()> {
-        {
-            let deps = self.deps.read().await;
-            if deps.languages == langs {
-                return Ok(());
-            }
-        }
-
-        // Rebuild the search index before taking the lock so readers keep using
-        // the previous index until the swap.
-        let lang_index = match LangIndex::build(
-            self.cache_dir.join("search"),
-            langs.iter().map(|(k, v)| (k.as_str(), v.as_str())),
-        ) {
-            Ok(index) => Some(index),
-            Err(err) => {
-                warn!("failed to rebuild language search index: {err}");
-                None
-            }
-        };
-
-        let mut deps = self.deps.write().await;
-        deps.languages = langs;
-        deps.lang_index = lang_index;
-        save_langs(&self.data_dir, &deps.languages)?;
-        Ok(())
+    /// Nothing caches the result: a table is ~18 MB of JSON and the backend is
+    /// language neutral, so a caller reads it, uses it and lets it go.
+    pub fn language_table(&self, lang: GameLang) -> BizResult<IndexMap<String, String>> {
+        read_lang_table(&self.data_dir, lang)
     }
 
-    /// Fetch the in-game language table of `lang` from its game CDN, swap it in
-    /// and persist it to `data/lang.<id>.json`.
+    /// The full-text search index of `lang`, built (or opened) on demand.
     ///
-    /// This is the on-demand counterpart of the periodic `LangSyncJob`, exposed
-    /// to administrators through the deps API. Returns the number of entries.
+    /// The index lives on disk and is memory mapped, so the handle is kept for
+    /// the next request; the language *table* is not kept, so a search still
+    /// reads it to map a hit back to its text. Returns the table together with
+    /// the index so the caller does a single read.
+    pub fn language_index(
+        &self,
+        lang: GameLang,
+    ) -> BizResult<(
+        IndexMap<String, String>,
+        std::sync::MutexGuard<'_, HashMap<(String, usize), LangIndex>>,
+    )> {
+        let table = self.language_table(lang)?;
+        let mut indexes = self
+            .lang_indexes
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+
+        let key = (lang.id().to_owned(), table.len());
+        if !indexes.contains_key(&key) {
+            let dir = self.cache_dir.join("search").join(lang.id());
+            let index =
+                LangIndex::ensure(&dir, table.iter().map(|(k, v)| (k.as_str(), v.as_str())))
+                    .map_err(|e| {
+                        BizError::custom(format!("failed to build the search index: {e}"))
+                    })?;
+            // one entry per language is enough; a regenerated table replaces it
+            indexes.retain(|(id, _), _| id != lang.id());
+            indexes.insert(key, index);
+        }
+
+        Ok((table, indexes))
+    }
+
+    /// Drop the cached search index of a language whose table was regenerated.
+    pub fn invalidate_language_index(&self, lang: GameLang) {
+        let mut indexes = self
+            .lang_indexes
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        indexes.retain(|(id, _), _| id != lang.id());
+    }
+
+    /// Fetch the in-game language table of `lang` from its game CDN and persist
+    /// it to `data/lang.<id>.json`.
+    ///
+    /// This is the on-demand counterpart of the periodic `LangSyncJob`. The
+    /// table is written to disk, not held in memory.
     pub async fn generate_language(&self, lang: GameLang) -> BizResult<usize> {
         let cache_dir = lang_cache_dir(&self.cache_dir, lang);
         let langs = wf_cache::fetch_languages(&self.client, cache_dir, lang)
@@ -1374,16 +1409,9 @@ impl DepState {
         }
 
         let count = langs.len();
-
-        if lang == GameLang::CnZh {
-            // the canonical table also rebuilds the search index and writes
-            // `data/lang.cn_zh.json`
-            self.replace_languages(langs).await?;
-        } else {
-            save_langs_for(&self.data_dir, lang, &langs)?;
-            let mut deps = self.deps.write().await;
-            deps.game_langs.insert(lang, langs);
-        }
+        save_langs_for(&self.data_dir, lang, &langs)?;
+        // the new table has a different length, so the cached index is stale
+        self.invalidate_language_index(lang);
 
         info!("generated {count} {} language entries", lang.id());
         Ok(count)
@@ -1395,9 +1423,9 @@ impl DepState {
     /// timeout, and a per-language failure is logged instead of aborting the
     /// languages that did succeed.
     pub async fn generate_all_languages(&self) -> BizResult<Vec<(GameLang, usize)>> {
-        let futs = GameLang::ALL.into_iter().map(|lang| async move {
-            (lang, self.generate_language(lang).await)
-        });
+        let futs = GameLang::ALL
+            .into_iter()
+            .map(|lang| async move { (lang, self.generate_language(lang).await) });
         let results = futures_util::future::join_all(futs).await;
 
         let mut ok = Vec::new();
@@ -1409,12 +1437,17 @@ impl DepState {
         }
         Ok(ok)
     }
+}
 
-    /// Fetch the canonical WeGame Chinese table from the CN CDN and swap it in,
-    /// persisting it to `data/lang.cn_zh.json`.
-    pub async fn generate_languages(&self) -> BizResult<usize> {
-        self.generate_language(GameLang::CnZh).await
-    }
+/// 有语言键就用键，否则退回历史遗留的文本。
+///
+/// 世界状态的文本要语言无关：数据文件里带 `*_id` 的一律优先取键，由前端按当前
+/// 语言解析；没有键的（大多是 WeGame 专属自定义文案）只能用原文。
+fn key_or_text(key: &Option<String>, text: &str) -> String {
+    key.as_deref()
+        .filter(|k| !k.is_empty())
+        .unwrap_or(text)
+        .to_owned()
 }
 
 #[derive(Debug, Default)]
@@ -1424,14 +1457,6 @@ pub struct Deps {
 
     /// Factions
     factions: HashMap<String, FactionInfo>,
-
-    /// Languages exported from game assets
-    pub(super) languages: IndexMap<String, String>,
-
-    /// Game language tables other than the canonical WeGame Chinese one
-    /// (`languages`), keyed by [`GameLang`]. Only languages that have been
-    /// fetched at least once are present.
-    pub(super) game_langs: HashMap<GameLang, IndexMap<String, String>>,
 
     /// regions from public export
     regions: HashMap<String, Region>,
@@ -1470,9 +1495,6 @@ pub struct Deps {
     /// hex calender
     hex_calender: HexCalendar,
 
-    /// full-text search index over `languages`
-    pub(super) lang_index: Option<LangIndex>,
-
     /// flag for initialization
     /// used to prevent reloading
     is_initialized: bool,
@@ -1492,25 +1514,6 @@ impl Deps {
         self.is_initialized
     }
 
-    /// The language table of `lang`, when it has been fetched.
-    ///
-    /// The canonical WeGame Chinese table is always available; the others are
-    /// `None` until they have been generated from their game CDN.
-    pub fn languages_for(&self, lang: GameLang) -> Option<&IndexMap<String, String>> {
-        match lang {
-            GameLang::CnZh => Some(&self.languages),
-            other => self.game_langs.get(&other),
-        }
-    }
-
-    /// Get a language translation, return the key if no translation is found
-    pub fn get_language(&self, key: &str) -> String {
-        self.languages.get(key).cloned().unwrap_or_else(|| {
-            warn!("no translation for {}", key);
-            key.to_owned()
-        })
-    }
-
     pub fn get_nightwave_challenge(&self, key: &str) -> Option<&NWChallenge> {
         self.nightwave_challenges.get(key)
     }
@@ -1519,7 +1522,7 @@ impl Deps {
         if let Some(mt) = self.mission_types.by_tag(key)
             && let Some(name) = mt.name.as_ref()
         {
-            self.get_language(name)
+            name.to_owned()
         } else {
             warn!("no mission type for {}", key);
             key.to_owned()
@@ -1531,7 +1534,7 @@ impl Deps {
         if let Some(mt) = self.mission_types.by_id(id)
             && let Some(name) = mt.name.as_ref()
         {
-            self.get_language(name)
+            name.to_owned()
         } else {
             "Unknown".to_owned()
         }
@@ -1539,7 +1542,8 @@ impl Deps {
 
     pub fn get_faction(&self, key: &str) -> String {
         if let Some(f) = self.factions.get(key) {
-            f.name.clone()
+            // 派系名优先用语言键，由前端按当前语言解析
+            key_or_text(&f.name_id, &f.name)
         } else {
             warn!("no faction for {}", key);
             key.to_owned()
@@ -1559,7 +1563,8 @@ impl Deps {
     /// Get a sortie boss name, return the key if no boss is found
     pub fn get_sortie_boss_name(&self, key: &str) -> String {
         if let Some(boss) = self.sortie_bosses.get(key) {
-            boss.name.clone()
+            // `name` 是历史遗留的中文，优先用语言键
+            key_or_text(&boss.name_id, &boss.name)
         } else {
             warn!("no sortie boss for {}", key);
             key.to_owned()
@@ -1572,26 +1577,9 @@ impl Deps {
 
     fn find_bundle(&self, unique_name: &str) -> Option<Bundle> {
         self.bundles.get(unique_name).map(|b| Bundle {
-            name: b.name.clone().map(|n| self.get_language(&n)),
-            description: b.description.clone().map(|d| self.get_language(&d)),
+            name: b.name.clone(),
+            description: b.description.clone(),
         })
-    }
-
-    pub fn embed_args(&self, template: &str, vars: &HashMap<String, String>) -> String {
-        let mut res = template.to_string();
-        for (k, v) in vars.iter() {
-            // a value starts with /Lotus means it's a language key
-            // so we should get it from game's language resources first
-            // otherwise we just use the value as is
-            let v = if v.starts_with("/Lotus") {
-                self.get_language(v)
-            } else {
-                v.clone()
-            };
-
-            res = template.replace(&format!("|{k}|"), &v);
-        }
-        res
     }
 
     /// Find a game item name by unique name
@@ -1603,11 +1591,11 @@ impl Deps {
         };
 
         if let Some(f) = self.flavour_ex.get(&unique_name) {
-            return self.get_language(&f.name);
+            return f.name.to_owned();
         }
 
         if let Some(o) = self.others.get(&unique_name) {
-            return o.name.clone();
+            return key_or_text(&o.name_id, &o.name);
         }
 
         // find in bundle first
@@ -1627,7 +1615,7 @@ impl Deps {
             && let Some(arr) = get_opt_array(obj, &rei.prop).unwrap()
             && let Some(item) = arr.get(rei.index)
         {
-            let s = get_str(item, "name").unwrap();
+            let s = get_str(item, "name").unwrap_or_default();
             return s.to_owned();
         }
         warn!(unique_name, "item not found!");
@@ -1641,11 +1629,11 @@ impl Deps {
         let unique_name = unique_name.replace("/Lotus/StoreItems", "/Lotus");
 
         if let Some(f) = self.flavour_ex.get(&unique_name) {
-            return (self.get_language(&f.name), 1);
+            return (f.name.to_owned(), 1);
         }
 
         if let Some(o) = self.others.get(&unique_name) {
-            return (o.name.clone(), 1);
+            return (key_or_text(&o.name_id, &o.name), 1);
         }
 
         // find in bundle first
@@ -1689,19 +1677,42 @@ struct SteelPath {
 #[derive(Debug, Deserialize, Serialize, Clone)]
 pub struct SteelPathStoreItem {
     unique_name: String,
+    /// 手写展示名（历史遗留的中文，数量前缀也拼在里面）
     name: String,
+    /// 展示名的语言键；`unique_name` 解析不出来时（`/Endo`、空条目）用它
+    name_id: Option<String>,
     count: u32,
     cost: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     weekly_limit: Option<u32>,
 }
 
+impl SteelPathStoreItem {
+    /// 展示名：手写键最权威（有些名字在语言表里对应多个键、无法自动判定）；没有键
+    /// 就按 `unique_name` 解析（现在是内部语言键），解析不出来（`/Endo`、空条目）
+    /// 才退回手写中文。数量前缀由前端按负载里的 `count` 拼。
+    fn display_name(&self, deps: &Deps) -> String {
+        if let Some(id) = self.name_id.as_deref().filter(|id| !id.is_empty()) {
+            return id.to_owned();
+        }
+        if self.unique_name.starts_with("/Lotus") {
+            let resolved = deps.find_game_item(&self.unique_name);
+            if resolved != self.unique_name {
+                return resolved;
+            }
+        }
+        self.name.clone()
+    }
+}
+
 #[derive(Debug, Deserialize)]
 struct FactionInfo {
     /// 派系内部唯一标识
     key: String,
-    /// 派系名称
+    /// 派系名称（历史遗留的中文）
     name: String,
+    /// 派系名称的语言键，有它就优先用
+    name_id: Option<String>,
 }
 
 #[allow(unused)]
@@ -1749,12 +1760,12 @@ pub struct Region {
 }
 
 impl Region {
-    pub fn with_plant(&self, deps: &Deps) -> String {
-        format!(
-            "{}({})",
-            deps.get_language(&self.name),
-            deps.get_language(&self.system_name)
-        )
+    /// 节点显示名：`名称(星球)`。
+    ///
+    /// 两段都保持语言键，由前端按当前语言解析；游戏语言表里没有这条格式的模板
+    /// （查过），所以括号沿用原来的写法。
+    pub fn with_plant(&self) -> String {
+        format!("{}({})", self.name, self.system_name)
     }
 }
 
@@ -1937,9 +1948,71 @@ mod tests {
         dep_state.load_deps().await.unwrap();
 
         let deps = dep_state.deps.read().await;
-        let result = fill_raw_world_state(&mut raw, &deps).await?;
-        dbg!(&result);
-        // assert!(result.is_ok());
+        fill_raw_world_state(&mut raw, &deps).await?;
+
+        // How language neutral the export itself is — this is what gets published.
+        let export_text = serde_json::to_string(deps.public_exports())?;
+        println!(
+            "export: key refs {}, CJK chars {}",
+            export_text.matches("/Lotus/Language/").count(),
+            export_text
+                .matches(|c: char| ('\u{4e00}'..='\u{9fff}').contains(&c))
+                .count()
+        );
+
+        // 语言无关化：文本值留内部语言键，由前端按当前语言解析
+        let text = serde_json::to_value(&raw)?.to_string();
+        let keys = text.matches("/Lotus/Language/").count();
+        let cjk = text
+            .matches(|c: char| ('\u{4e00}'..='\u{9fff}').contains(&c))
+            .count();
+        println!("language keys: {keys}, leftover CJK chars: {cjk}");
+
+        assert!(keys > 0, "the payload should carry language keys");
+        // 这些字段已经完全键化，不该再出现中文。剩下的中文只应来自三类有意保留的
+        // 地方：Events[].Messages / Alerts[].descText（服务器下发文本）、
+        // SteelPath（手写文件里的拼接名）、FeaturedGuilds（玩家公会名），以及
+        // 无法唯一映射的拼接名（遗物名等）。
+        let value = serde_json::to_value(&raw)?;
+        for field in [
+            "Goals",
+            "Invasions",
+            "SeasonInfo",
+            "EndlessXpSchedule",
+            "Conquests",
+        ] {
+            let cjk = value[field]
+                .to_string()
+                .matches(|c: char| ('\u{4e00}'..='\u{9fff}').contains(&c))
+                .count();
+            assert_eq!(cjk, 0, "{field} should not carry Chinese any more");
+        }
+        // 方便逐轮核对残留中文：把中性化后的负载写到临时文件
+        std::fs::write(
+            std::env::temp_dir().join("wf_ws_neutral.json"),
+            serde_json::to_vec(&raw)?,
+        )?;
+        // 诊断：中文还留在哪些顶层字段里
+        if let Some(obj) = serde_json::to_value(&raw)?.as_object() {
+            let mut rows: Vec<(usize, String)> = obj
+                .iter()
+                .map(|(k, v)| {
+                    let n = v
+                        .to_string()
+                        .matches(|c: char| ('\u{4e00}'..='\u{9fff}').contains(&c))
+                        .count();
+                    (n, k.clone())
+                })
+                .filter(|(n, _)| *n > 0)
+                .collect();
+            rows.sort_unstable_by(|a, b| b.0.cmp(&a.0));
+            println!("CJK by field: {rows:?}");
+        }
+        // 节点名是 `名称(星球)`，两段各是一个键
+        assert!(
+            text.contains("(/Lotus/Language/"),
+            "the composite node name should keep both keys"
+        );
         Ok(())
     }
 }

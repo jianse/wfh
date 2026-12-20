@@ -42,8 +42,6 @@ declare module 'vue' {
     InvasionsPanel: typeof import('./src/components/world_state/InvasionsPanel.vue')['default']
     ItemBox: typeof import('./src/components/item/ItemBox.vue')['default']
     ItemImage: typeof import('./src/components/item/ItemImage.vue')['default']
-    LangEditDialog: typeof import('./src/components/dialogs/LangEditDialog.vue')['default']
-    LangUploadDialog: typeof import('./src/components/dialogs/LangUploadDialog.vue')['default']
     LoginOrOfflineDialog: typeof import('./src/components/LoginOrOfflineDialog.vue')['default']
     NightwavePanel: typeof import('./src/components/world_state/NightwavePanel.vue')['default']
     OmegaMod: typeof import('./src/components/mods/Omega/OmegaMod.vue')['default']

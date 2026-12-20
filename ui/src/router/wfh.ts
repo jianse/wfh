@@ -20,7 +20,6 @@ export const VIEW_TITLES: Record<string, [string, string]> = {
   'sync-records': ['管理后台', '同步记录'],
   rewrite: ['管理后台', '重写数据'],
   users: ['管理后台', '用户管理'],
-  languages: ['管理后台', '语言管理'],
   wire: ['管理后台', '语言映射'],
 }
 
