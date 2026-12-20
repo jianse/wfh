@@ -18,7 +18,7 @@ use axum::extract::multipart::MultipartError;
 use axum::http::StatusCode;
 use axum::http::header;
 use axum::middleware::Next;
-use axum::middleware::from_fn;
+use axum::middleware::from_fn_with_state;
 use axum::response::IntoResponse;
 use axum::response::Response;
 use axum::routing::get;
@@ -73,7 +73,7 @@ pub(crate) fn api_routes(state: AppState) -> Router<AppState> {
             "/raw_world_state",
             raw_world_state::authed_routes(state.clone()),
         )
-        .layer(from_fn(auth_layer));
+        .layer(from_fn_with_state(state.clone(), auth_layer));
 
     Router::new()
         .nest("/v1/public", public)
@@ -123,7 +123,11 @@ impl IntoResponse for AuthError {
     }
 }
 
-async fn auth_layer(mut req: Request, next: Next) -> AuthResult<Response> {
+async fn auth_layer(
+    State(state): State<AppState>,
+    mut req: Request,
+    next: Next,
+) -> AuthResult<Response> {
     let token_header = req
         .headers()
         .get(header::AUTHORIZATION)
@@ -132,12 +136,12 @@ async fn auth_layer(mut req: Request, next: Next) -> AuthResult<Response> {
     let token = token_header.to_str()?;
 
     let mut validation = Validation::new(Algorithm::HS256);
-    validation.set_issuer(&[settings::get().auth.token.issuer.to_owned()]);
+    validation.set_issuer(&[state.settings.auth.token.issuer.to_owned()]);
     validation.set_required_spec_claims(&["exp", "iss"]);
     // validation
     let jwt = decode::<token::AccessTokenClaims>(
         token,
-        &DecodingKey::from_secret(settings::get().auth.token.secret_key.as_ref())?,
+        &DecodingKey::from_secret(state.settings.auth.token.secret_key.as_ref())?,
         &validation,
     )?;
     let id = jwt.claims.sub;
@@ -499,11 +503,136 @@ pub(super) async fn acme_handler(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use axum::body::Body;
+    use axum::http::Request;
+    use tower::ServiceExt;
+
+    async fn json_body(res: Response) -> serde_json::Value {
+        let bytes = axum::body::to_bytes(res.into_body(), usize::MAX)
+            .await
+            .expect("response body");
+        serde_json::from_slice(&bytes).expect("json body")
+    }
 
     #[tokio::test]
     async fn test_auth() {
         fn assert_send_sync<T: Send + Sync + 'static>() {}
 
         assert_send_sync::<BizError>();
+    }
+
+    #[tokio::test]
+    async fn public_language_routes_use_the_fixture_table() {
+        let app = crate::test_support::app().await;
+        let router = api_routes(app.state.clone()).with_state(app.state.clone());
+
+        let res = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/public/raw_world_state/deps/game_langs")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let body = json_body(res).await;
+        assert_eq!(body["code"], 20000);
+        assert_eq!(body["data"][0]["id"], "cn_zh");
+        assert_eq!(body["data"][0]["available"], true);
+
+        let res = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/public/raw_world_state/deps/lang?names=%2FLotus%2FLanguage%2FTest%2FHello,missing&lang=cn_zh")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let body = json_body(res).await;
+        assert_eq!(
+            body["data"]["/Lotus/Language/Test/Hello"],
+            "你好 hello"
+        );
+        assert!(body["data"]["missing"].is_null());
+    }
+
+    #[tokio::test]
+    async fn authed_routes_read_the_injected_settings() {
+        let app = crate::test_support::app().await;
+        let router = api_routes(app.state.clone()).with_state(app.state.clone());
+
+        // Hits auth_layer, which reads `state.settings` rather than the global
+        // settings singleton.
+        let res = router
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/authed/raw_world_state/deps/wire/pending")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn auth_uses_the_injected_settings() {
+        let app = crate::test_support::app().await;
+        let router = api_routes(app.state.clone()).with_state(app.state.clone());
+
+        // Sign with the test app's random settings; if the middleware still read
+        // the global `settings::get()` singleton, this token would be rejected.
+        let token_settings = &app.state.settings.auth.token;
+        let claims = serde_json::json!({
+            "iss": token_settings.issuer,
+            "sub": 1,
+            "exp": chrono::Utc::now().timestamp() + 60,
+        });
+        let token = jsonwebtoken::encode(
+            &jsonwebtoken::Header::default(),
+            &claims,
+            &jsonwebtoken::EncodingKey::from_secret(token_settings.secret_key.as_ref()).unwrap(),
+        )
+        .unwrap();
+
+        let res = router
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/authed/raw_world_state/sync_records?page=1&page_size=10")
+                    .header(header::AUTHORIZATION, token)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn language_search_runs_against_a_tiny_fixture() {
+        let app = crate::test_support::app().await;
+        let router = api_routes(app.state.clone()).with_state(app.state.clone());
+
+        let res = router
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/public/raw_world_state/deps/langs/search?q=hello&page=0&page_size=10&lang=intl_en")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let body = json_body(res).await;
+        assert_eq!(body["data"]["total"], 1);
+        assert_eq!(
+            body["data"]["items"][0]["unique_name"],
+            "/Lotus/Language/Test/Hello"
+        );
     }
 }

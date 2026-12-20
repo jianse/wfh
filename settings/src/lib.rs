@@ -465,9 +465,21 @@ pub fn set_default_config_path<P: AsRef<Path>>(path: P) {
     CONFIG_PATH.set(PathBuf::from(path.as_ref())).unwrap();
 }
 
+/// Load the settings from the configured path (or defaults).
+///
+/// Prefer this over the deprecated [`get`] singleton: the caller owns the
+/// resulting `Settings` and can inject it into services and tests.
+pub fn load() -> Result<Settings, ConfigError> {
+    init_settings()
+}
+
 static CONFIG_PATH: OnceLock<PathBuf> = OnceLock::new();
 static SETTINGS: OnceLock<Settings> = OnceLock::new();
 
+#[deprecated(
+    since = "0.1.0",
+    note = "use `settings::load()` or inject `Settings` instead of the global singleton"
+)]
 pub fn get() -> &'static Settings {
     SETTINGS.get_or_init(|| init_settings().unwrap())
 }

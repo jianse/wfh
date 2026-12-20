@@ -764,6 +764,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "depends on the local ignored ui/cache/worldState_wg.json sample"]
     fn test_static_json() {
         let file = File::open("../ui/cache/worldState_wg.json");
         match file {
@@ -788,6 +789,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "depends on the local ignored ui/cache/worldState_wg.json sample"]
     fn test_get_expiry_time() {
         let file = File::open("../ui/cache/worldState_wg.json");
         match file {

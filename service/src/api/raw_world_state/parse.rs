@@ -1930,6 +1930,7 @@ mod tests {
     use super::*;
 
     #[tokio::test]
+    #[ignore = "network + local game cache; use PE::transform_fetched for hermetic pipeline tests"]
     async fn test_parse_raw_world_state() -> eyre::Result<()> {
         tracing_subscriber::fmt()
             .with_max_level(Level::DEBUG)

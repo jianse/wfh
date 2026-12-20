@@ -32,7 +32,7 @@ impl Job for ServerCertJob {
     }
 
     async fn bootstrap_run_duration(&self) -> Duration {
-        let g_settings = settings::get();
+        let g_settings = &self.state.settings;
         if let Some(tls) = &g_settings.server.tls
             && let Ok(file) = fs::read_to_string(&tls.cert)
             && let Ok(cert) = CertificateChain::from_pem(&file)
@@ -49,7 +49,7 @@ impl Job for ServerCertJob {
     }
 
     async fn job_body(&self) -> BizResult<Option<Duration>> {
-        let g_settings = settings::get();
+        let g_settings = &self.state.settings;
         if let Some(tls) = &g_settings.server.tls
             && let Some(acme) = &tls.acme
         {

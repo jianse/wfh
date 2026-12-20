@@ -550,6 +550,7 @@ mod tests {
     use super::*;
 
     #[tokio::test]
+    #[ignore = "network: requires the live Warframe world state endpoint"]
     async fn test_get_raw_world_state_wg() {
         let client = reqwest::Client::new();
         let res = fetch_raw_world_state(&client, WG_URL).await;
@@ -562,6 +563,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore = "network: requires the live Warframe world state endpoint"]
     async fn test_get_raw_world_state_st() {
         let client = reqwest::Client::new();
         let res = fetch_raw_world_state(&client, ST_URL).await;

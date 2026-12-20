@@ -6,6 +6,7 @@ use tokio::io::AsyncReadExt;
 use tokio::io::AsyncWriteExt;
 
 #[tokio::test]
+#[ignore = "reads the local ignored ui/cache/worldState_wg.json sample"]
 async fn test_brotli_compress() -> eyre::Result<()> {
     let mut inner = File::open("../ui/cache/worldState_wg.json").await?;
     let mut buf = Vec::new();

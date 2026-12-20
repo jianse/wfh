@@ -79,7 +79,7 @@ pub(super) async fn refresh_token(
             let refresh_token = gen_refresh_token();
 
             let create_time = Utc::now();
-            let valid_until = create_time + settings::get().auth.token.refresh_valid;
+            let valid_until = create_time + state.settings.auth.token.refresh_valid;
 
             RefreshToken::update(entities::refresh_token::ActiveModel {
                 // id: ActiveValue::Set(Default::default()),
@@ -99,15 +99,15 @@ pub(super) async fn refresh_token(
             .exec(&state.conn)
             .await?;
 
-            let token_valid_until = Utc::now() + settings::get().auth.token.token_valid;
+            let token_valid_until = Utc::now() + state.settings.auth.token.token_valid;
             let token = jsonwebtoken::encode(
                 &Header::default(),
                 &AccessTokenClaims {
-                    iss: settings::get().auth.token.issuer.clone(),
+                    iss: state.settings.auth.token.issuer.clone(),
                     sub: db_user.id,
                     exp: token_valid_until.timestamp() as usize,
                 },
-                &EncodingKey::from_secret(settings::get().auth.token.secret_key.as_ref())?,
+                &EncodingKey::from_secret(state.settings.auth.token.secret_key.as_ref())?,
             )?;
             Ok(BizResponse::ok_with(TokenResp {
                 token,
@@ -159,7 +159,8 @@ pub(super) async fn create_token(
         .one(&state.conn)
         .await?
         .ok_or(BizError::NoSuchUsername(user.username))?;
-    let valid = settings::get()
+    let valid = state
+        .settings
         .auth
         .pwd_hasher
         .verify(user.password, &db_user.password)?;
@@ -171,7 +172,7 @@ pub(super) async fn create_token(
         let refresh_token = gen_refresh_token();
 
         let create_time = Utc::now();
-        let valid_until = create_time + settings::get().auth.token.refresh_valid;
+        let valid_until = create_time + state.settings.auth.token.refresh_valid;
 
         // find or insert refresh token into database
         let rt = RefreshToken::find()
@@ -222,16 +223,16 @@ pub(super) async fn create_token(
             }
         }
 
-        let token_valid_until = Utc::now() + settings::get().auth.token.token_valid;
+        let token_valid_until = Utc::now() + state.settings.auth.token.token_valid;
 
         let token = jsonwebtoken::encode(
             &Header::default(),
             &AccessTokenClaims {
-                iss: settings::get().auth.token.issuer.clone(),
+                iss: state.settings.auth.token.issuer.clone(),
                 sub: db_user.id,
                 exp: token_valid_until.timestamp() as usize,
             },
-            &EncodingKey::from_secret(settings::get().auth.token.secret_key.as_ref())?,
+            &EncodingKey::from_secret(state.settings.auth.token.secret_key.as_ref())?,
         )?;
         Ok(BizResponse::ok_with(TokenResp {
             token,

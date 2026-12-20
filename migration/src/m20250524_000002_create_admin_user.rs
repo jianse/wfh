@@ -24,7 +24,12 @@ impl MigrationTrait for Migration {
             .collect();
 
         // panic on startup should be fine
-        let encrypted = settings::get().auth.pwd_hasher.hash(&rand_string).unwrap();
+        let encrypted = settings::load()
+            .unwrap()
+            .auth
+            .pwd_hasher
+            .hash(&rand_string)
+            .unwrap();
 
         let insert = Query::insert()
             .into_table(User::Table)

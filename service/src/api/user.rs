@@ -137,7 +137,7 @@ async fn create_user(
     }
 
     // 哈希密码
-    let hashed_password = settings::get().auth.pwd_hasher.hash(req.password)?;
+    let hashed_password = state.settings.auth.pwd_hasher.hash(req.password)?;
 
     // 创建用户
     let user = entities::user::ActiveModel {
@@ -246,7 +246,7 @@ async fn reset_password(
         .ok_or(BizError::NoSuchUserId(id))?;
 
     // 哈希新密码
-    let hashed_password = settings::get().auth.pwd_hasher.hash(req.password)?;
+    let hashed_password = state.settings.auth.pwd_hasher.hash(req.password)?;
 
     // 更新密码
     let mut user = existing_user.into_active_model();

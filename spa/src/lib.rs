@@ -21,8 +21,8 @@ mod embed;
 
 static INDEX_HTML: &str = "index.html";
 
-pub fn spa(router: Router) -> Router {
-    match &settings::get().ui {
+pub fn spa(router: Router, ui: &UiSettings) -> Router {
+    match ui {
         UiSettings::Local { path } => {
             let fb = ServiceBuilder::new()
                 .layer(LogNotFoundLayer)

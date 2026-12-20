@@ -1,5 +1,6 @@
 use sea_orm::sqlx::types::time::UtcOffset;
 use settings::LogFileSettings;
+use settings::Settings;
 use time::format_description::well_known::Iso8601;
 use tracing::Subscriber;
 use tracing::level_filters::LevelFilter;
@@ -48,13 +49,13 @@ pub fn bootstrap_logger() -> (H1, H2) {
     (frh, lrh)
 }
 
-pub fn init_logger() -> Option<WorkerGuard> {
+pub fn init_logger(settings: &Settings) -> Option<WorkerGuard> {
     let (h1, h2) = bootstrap_logger();
 
-    let filter = init_log_level_filter();
+    let filter = init_log_level_filter(settings);
     h1.reload(filter).unwrap();
 
-    let (file_layer, guard) = create_file_layer();
+    let (file_layer, guard) = create_file_layer(settings);
 
     // console logger
     // NOTE: ansi issue in underlying library .
@@ -81,8 +82,8 @@ pub fn init_logger() -> Option<WorkerGuard> {
     guard
 }
 
-fn init_log_level_filter() -> EnvFilter {
-    let dirs = settings::get()
+fn init_log_level_filter(settings: &Settings) -> EnvFilter {
+    let dirs = settings
         .log
         .level
         .iter()
@@ -104,11 +105,11 @@ fn init_log_level_filter() -> EnvFilter {
         .unwrap()
 }
 
-fn create_file_layer<S>() -> (Option<BoxLayer<S>>, Option<WorkerGuard>)
+fn create_file_layer<S>(settings: &Settings) -> (Option<BoxLayer<S>>, Option<WorkerGuard>)
 where
     S: Subscriber + for<'a> tracing_subscriber::registry::LookupSpan<'a>,
 {
-    if let Some(file) = settings::get().log.file.clone() {
+    if let Some(file) = settings.log.file.clone() {
         let (writer, guard) = create_writer(file);
         let offset = UtcOffset::current_local_offset().unwrap_or(UtcOffset::UTC);
         let timer = OffsetTime::new(offset, &Iso8601::DEFAULT);

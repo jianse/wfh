@@ -118,7 +118,7 @@ fn run_config_command(command: ConfigSubCommands, config_path: PathBuf) -> Resul
         ConfigSubCommands::Gen => gen_default_config(config_path)?,
         ConfigSubCommands::Print => {
             register_config_path(config_path);
-            let settings = settings::get();
+            let settings = settings::load()?;
             println!("{}", toml::to_string_pretty(&settings)?);
         }
     }
@@ -127,7 +127,7 @@ fn run_config_command(command: ConfigSubCommands, config_path: PathBuf) -> Resul
 
 async fn run_migrate_command(command: MigrateSubcommands, config_path: PathBuf) -> Result<()> {
     register_config_path(config_path);
-    let settings = settings::get();
+    let settings = settings::load()?;
 
     let conn = Database::connect(&settings.db.database_url).await?;
     match command {

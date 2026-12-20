@@ -48,23 +48,23 @@ where
 
         // let (broadcast, rx1) = tokio::sync::broadcast::channel::<()>(16);
         let job = WgWorldStateJob::new(state.clone()).boxed();
-        let conf = job_conf_for(job.name());
+        let conf = job_conf_for(job.name(), &state.settings.job);
         jobs.insert(job.name(), (conf, job));
 
         let job = RawWorldStateJob::new(state.clone()).boxed();
-        let conf = job_conf_for(job.name());
+        let conf = job_conf_for(job.name(), &state.settings.job);
         jobs.insert(job.name(), (conf, job));
 
         let job = BountyCycleJob::new(state.clone()).boxed();
-        let conf = job_conf_for(job.name());
+        let conf = job_conf_for(job.name(), &state.settings.job);
         jobs.insert(job.name(), (conf, job));
 
         let job = lang_sync_job::LangSyncJob::new(state.clone()).boxed();
-        let conf = job_conf_for(job.name());
+        let conf = job_conf_for(job.name(), &state.settings.job);
         jobs.insert(job.name(), (conf, job));
 
-        let job = server_cert_job::ServerCertJob::new(state).boxed();
-        let conf = job_conf_for(job.name());
+        let job = server_cert_job::ServerCertJob::new(state.clone()).boxed();
+        let conf = job_conf_for(job.name(), &state.settings.job);
         jobs.insert(job.name(), (conf, job));
 
         info!("registered jobs: {:?}", jobs.keys());
@@ -278,15 +278,14 @@ struct JobConf {
     pub enabled: bool,
 }
 
-fn job_conf_for(name: &str) -> JobConf {
-    let settings = settings::get();
+fn job_conf_for(name: &str, settings: &JobSettings) -> JobConf {
     let JobSettings {
         interval_secs,
         retry_policy,
         max_retries,
         timeout_secs,
         overrides,
-    } = settings.job.clone();
+    } = settings.clone();
 
     match overrides.get(name) {
         Some(o) => JobConf {

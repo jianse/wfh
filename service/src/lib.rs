@@ -60,6 +60,9 @@ struct AppStateRaw {
     http_client: reqwest::Client,
     ua_extractor: UaExtractor,
     acme_token: Arc<RwLock<HashMap<String, String>>>,
+    /// Effective settings, injected so request handlers can be tested without
+    /// the process-wide `settings::get()` singleton.
+    settings: settings::Settings,
     deps: DepState,
     /// publishes the generated site files (export data set + language tables)
     data_publisher: Arc<dyn DataPublisher>,
@@ -132,9 +135,109 @@ async fn shutdown_signal(mut rx: Receiver<()>) {
 
 pub(crate) type AppState = Arc<AppStateRaw>;
 
+/// Test-only app wiring: temporary directories, an in-memory-like SQLite
+/// database and a local publisher, so API tests do not touch the workspace or
+/// network.
+#[cfg(test)]
+pub(crate) mod test_support {
+    use std::path::PathBuf;
+
+    use super::*;
+    use publish::LocalPublisher;
+
+    #[allow(dead_code)]
+    pub struct TestApp {
+        pub state: AppState,
+        /// keep the temporary directory alive for the duration of the test
+        pub tempdir: tempfile::TempDir,
+        pub data_dir: PathBuf,
+        pub cache_dir: PathBuf,
+    }
+
+    /// A small language table shared by the API tests.
+    pub fn fixture_language_table() -> HashMap<String, String> {
+        HashMap::from([
+            (
+                "/Lotus/Language/Test/Hello".to_owned(),
+                "你好 hello".to_owned(),
+            ),
+            (
+                "/Lotus/Language/Test/Description".to_owned(),
+                "描述文字".to_owned(),
+            ),
+        ])
+    }
+
+    pub async fn app() -> TestApp {
+        let tempdir = tempfile::tempdir().expect("tempdir");
+        let data_dir = tempdir.path().join("data");
+        let cache_dir = tempdir.path().join("cache");
+        std::fs::create_dir_all(&data_dir).expect("data dir");
+        std::fs::create_dir_all(&cache_dir).expect("cache dir");
+
+        let table = fixture_language_table();
+        let table_json = serde_json::to_vec(&table).expect("fixture language json");
+        for lang in wf_cache::GameLang::ALL {
+            std::fs::write(data_dir.join(lang.table_file_name()), &table_json)
+                .expect("write fixture language table");
+        }
+
+        let db_path = tempdir.path().join("test.sqlite");
+        let db_url = format!(
+            "sqlite://{}?mode=rwc",
+            db_path.to_string_lossy().replace('\\', "/")
+        );
+        let conn = Database::connect(&db_url).await.expect("test database");
+        Migrator::up(&conn, None).await.expect("test migrations");
+
+        let client = reqwest::Client::new();
+        let deps = DepState::builder()
+            .data_dir(data_dir.to_string_lossy().to_string())
+            .cache_dir(cache_dir.to_string_lossy().to_string())
+            .client(client.clone())
+            .build();
+
+        let publisher = Arc::new(LocalPublisher::new(tempdir.path().join("site")));
+        let data_dir_published = publisher.data_dir();
+        let locale_dir_published = publisher.locale_dir();
+        let data_publisher: Arc<dyn DataPublisher> = publisher;
+
+        let state = Arc::new(AppStateRaw {
+            conn,
+            http_client: client,
+            ua_extractor: UaExtractor::new_from_embed(),
+            acme_token: Arc::new(RwLock::new(HashMap::new())),
+            settings: settings::Settings::default(),
+            deps,
+            data_publisher,
+            data_dir: Some(data_dir_published),
+            locale_dir: Some(locale_dir_published),
+            tls_resolver: std::sync::OnceLock::new(),
+        });
+
+        TestApp {
+            state,
+            tempdir,
+            data_dir,
+            cache_dir,
+        }
+    }
+}
+
+#[cfg(test)]
+mod test_support_compile_tests {
+    use super::*;
+
+    #[test]
+    fn app_state_is_send_sync() {
+        fn assert_send_sync<T: Send + Sync + 'static>() {}
+        assert_send_sync::<AppState>();
+    }
+}
+
 pub async fn serve() -> Result<()> {
-    let _guard = init_logger();
-    let settings = settings::get();
+    let settings = settings::load()?;
+    let _guard = init_logger(&settings);
     #[cfg(debug_assertions)]
     {
         dbg!(&settings);
@@ -196,6 +299,7 @@ pub async fn serve() -> Result<()> {
         http_client,
         ua_extractor,
         acme_token: Arc::new(RwLock::new(HashMap::new())),
+        settings: settings.clone(),
         deps,
         data_publisher,
         data_dir,
@@ -247,7 +351,7 @@ pub async fn serve() -> Result<()> {
             let (http_ready_tx, mut http_ready_rx) = broadcast::channel::<()>(1);
 
             let http_handle = tokio::spawn(serve_app_or_redirect(
-                tls_opt,
+                tls_opt.clone(),
                 listener,
                 state.clone(),
                 rx3,
@@ -304,7 +408,7 @@ async fn start_ctl_endpoint(tx: Sender<()>, rx: Receiver<()>) -> Result<()> {
 }
 
 async fn serve_app_or_redirect<L>(
-    opt: &TlsSettings,
+    opt: TlsSettings,
     listener: L,
     state: Arc<AppStateRaw>,
     rx: Receiver<()>,
@@ -316,7 +420,7 @@ where
 {
     let app = if opt.redirect_to_https {
         info!("redirect http to https is enabled");
-        let host = settings::get().server.host.to_owned();
+        let host = state.settings.server.host.clone();
         redirect_to_https_router(state.clone(), host, opt.port)
     } else {
         app_router(state)
@@ -330,6 +434,7 @@ where
 }
 
 fn app_router(state: AppState) -> Router {
+    let settings = state.settings.clone();
     let mut app = spa::spa(
         Router::new()
             .route(
@@ -340,9 +445,10 @@ fn app_router(state: AppState) -> Router {
             .nest("/data", data::data_routes())
             .nest("/locale", data::locale_routes())
             .with_state(state),
+        &settings.ui,
     );
 
-    if let Some(cors) = settings::get().cors.clone() {
+    if let Some(cors) = settings.cors.clone() {
         let mut cors_layer = CorsLayer::new();
         if let Some(origins) = cors.allow_origin {
             cors_layer = match origins {
@@ -479,7 +585,6 @@ mod tests {
         axum::serve(tls, service)
             // .with_graceful_shutdown(shutdown_signal(rx))
             .await;
-        Ok(())
     }
 
     async fn hello(ConnectInfo(info): ConnectInfo<SocketAddr>) -> String {
