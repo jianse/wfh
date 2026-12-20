@@ -27,15 +27,17 @@ function strToVNodes(v?: string) {
       nodes.push(v.substring(pos, arr.index))
     }
     pos = pat.lastIndex
+    if (arr[0] === '\r\n') {
+      nodes.push(h('br'))
+      continue
+    }
     const name = arr[1]
     // console.log(arr)
     if (!name) {
-      console.log('invalid icon name', name)
+      console.log('invalid icon name', name, v)
       continue
     }
-    if (arr[0] === '\r\n') {
-      nodes.push(h('br'))
-    } else if (name === 'ENERGY') {
+    if (name === 'ENERGY') {
       nodes.push(h(EnergyAniIcon))
     } else if (name === 'LOWER_IS_BETTER') {
       // skip
