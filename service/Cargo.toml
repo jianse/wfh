@@ -50,7 +50,7 @@ export = { path = "../export" }
 search = { path = "../search" }
 wf_cache = { path = "../wf_cache" }
 publish = { path = "../publish" }
-rustls.workspace = true
+rustls = { workspace = true, features = ["prefer-post-quantum"] }
 time = { workspace = true, features = ["formatting"] }
 indexmap = { workspace = true, features = ["serde"] }
 rand.workspace = true

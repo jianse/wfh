@@ -9,11 +9,21 @@ cert = "./service/self_signed_certs/cert.pem"
 key = "./service/self_signed_certs/key.pem"
 redirect_to_https = true
 
+# [server.tls.acme]
+# email = "admin@example.com"
+# server = "https://acme-v02.api.letsencrypt.org/directory"
+# agree_tos = true
+# config_dir = "./acme"
+# Rotate an existing P-256 account key to P-384 through the ACME key-change
+# flow. Leave disabled until you are ready to let this deployment update the
+# account credential held by the CA.
+# auto_rotate_key = false
+
 [db]
 database_url = "sqlite:./wf_api.db?mode=rwc"
 
 [auth.token]
-secret_key = "3JYnvWwmO3Zqa2Aybs"
+secret_key = "CWLuGEyFkLHC1VrNUr5eEM8D1sEhZ3lHwmmf1rx7tyhSuNQw"
 # 30 days
 refresh_valid = "30d"
 # 8 hours

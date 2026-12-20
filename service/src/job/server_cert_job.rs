@@ -56,7 +56,9 @@ impl Job for ServerCertJob {
             let mut acme_client = AcmeClient::new(&acme.server, &acme.config_dir).await?;
             let domain = g_settings.server.host.clone();
 
-            let account = acme_client.load_or_create_account(&acme.email).await?;
+            let account = acme_client
+                .load_or_create_account(&acme.email, acme.auto_rotate_key)
+                .await?;
 
             let mut order = acme_client.new_order(&account, &[&domain]).await?;
             for auth_url in order.order.authorizations.iter() {

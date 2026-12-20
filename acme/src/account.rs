@@ -51,14 +51,15 @@ pub async fn new_account(
     nonce: &str,
     payload: &NewAccountPayload,
     key: &EncodingKey,
+    algorithm: Algorithm,
 ) -> AcmeResult<NewAccountRes> {
-    let mut header = Header::new(Algorithm::ES256);
+    let mut header = Header::new(algorithm);
     header.nonce = Some(nonce.to_owned());
     header.url = Some(url.to_owned());
-    let jwk = Jwk::from_encoding_key(key, Algorithm::ES256)?;
+    let jwk = Jwk::from_encoding_key(key, algorithm)?;
     header.jwk = Some(jwk);
 
-    let e = crate::jws::create_jwk_jws(key, Some(&payload), url, nonce)?;
+    let e = crate::jws::create_jwk_jws(key, algorithm, Some(&payload), url, nonce)?;
 
     let b = serde_json::to_string(&e)?;
     let req = client
@@ -100,6 +101,7 @@ pub async fn new_account(
 mod tests {
     use std::fs;
 
+    use jsonwebtoken::Algorithm;
     use jsonwebtoken::EncodingKey;
     use p256::elliptic_curve::Generate;
     use p256::pkcs8::EncodePrivateKey;
@@ -126,7 +128,7 @@ mod tests {
 
         let nonce = "test-nonce";
         let url = "https://example.com/new-account";
-        let jws = crate::jws::create_jwk_jws(&key, Some(&p), url, nonce)?;
+        let jws = crate::jws::create_jwk_jws(&key, Algorithm::ES256, Some(&p), url, nonce)?;
         debug!("{:#?}", &jws);
 
         Ok(())

@@ -352,6 +352,11 @@ pub struct AcmeSettings {
     pub agree_tos: bool,
     /// acme config directory
     pub config_dir: PathBuf,
+    /// Rotate an existing legacy (P-256) ACME account key to P-384 using the
+    /// ACME key-change flow. Disabled by default because it changes the account
+    /// credential stored by the CA; enable it explicitly after upgrading.
+    #[serde(default)]
+    pub auto_rotate_key: bool,
 }
 
 fn default_tls_port() -> u16 {
@@ -403,9 +408,11 @@ pub struct TokenSettings {
 
 impl Default for TokenSettings {
     fn default() -> Self {
+        // 48 alphanumeric characters ≈ 286 bits of entropy; an HMAC-SHA256
+        // secret should not be shorter than the hash output.
         let rand_string: String = rng()
             .sample_iter(&Alphanumeric)
-            .take(18)
+            .take(48)
             .map(char::from)
             .collect();
 
@@ -447,6 +454,11 @@ fn init_settings() -> Result<Settings, ConfigError> {
         info!(
             "generated JWT secret  key: \"{}\" . If you want use fixed JWT secret key please setup \"auth.token.secret_key\"",
             defaults.auth.token.secret_key
+        );
+    }
+    if result.auth.token.secret_key.len() < 32 {
+        tracing::warn!(
+            "auth.token.secret_key is shorter than 32 bytes; configure a random secret of at least 32 bytes (changing it invalidates existing access tokens)"
         );
     }
 

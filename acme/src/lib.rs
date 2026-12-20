@@ -146,17 +146,34 @@ pub struct LocalAccount {
 }
 
 impl LocalAccount {
+    /// The JWS algorithm matching the curve of the stored account key.
+    pub fn algorithm(&self) -> AcmeResult<Algorithm> {
+        account_key_algorithm(&self.key)
+    }
+
     pub fn jwk_thumbprint(&self) -> AcmeResult<String> {
         let ek = EncodingKey::from_ec_pem(self.key.as_bytes())?;
-        let jwk = Jwk::from_encoding_key(&ek, Algorithm::ES256)?;
+        let jwk = Jwk::from_encoding_key(&ek, self.algorithm()?)?;
         let thumbprint = jwk.thumbprint(ThumbprintHash::SHA256)?;
         Ok(thumbprint)
     }
+}
 
-    pub fn key_pair(&self) -> AcmeResult<p256::SecretKey> {
-        let pem = self.key.as_str();
-        Ok(p256::SecretKey::from_pkcs8_pem(pem)?)
+/// Detect the curve of a PKCS#8 EC private key.
+///
+/// ACME account keys created by older versions are P-256 (`ES256`); new
+/// accounts and rotated keys use P-384 (`ES384`). Both remain readable so a
+/// deployment can migrate without re-registering.
+pub fn account_key_algorithm(key_pem: &str) -> AcmeResult<Algorithm> {
+    if p256::SecretKey::from_pkcs8_pem(key_pem).is_ok() {
+        return Ok(Algorithm::ES256);
     }
+    if p384::SecretKey::from_pkcs8_pem(key_pem).is_ok() {
+        return Ok(Algorithm::ES384);
+    }
+    Err(AcmeError::InvalidConfig(
+        "the ACME account key is neither a P-256 nor a P-384 PKCS#8 key".to_owned(),
+    ))
 }
 
 pub struct AcmeClient {
@@ -396,6 +413,7 @@ impl AcmeClient {
         &mut self,
         email: &str,
         key: &EncodingKey,
+        algorithm: Algorithm,
     ) -> AcmeResult<account::NewAccountRes> {
         let payload = account::NewAccountPayload {
             contact: Some(vec![format!("mailto:{}", email)]),
@@ -409,6 +427,7 @@ impl AcmeClient {
             &self.nonce,
             &payload,
             key,
+            algorithm,
         )
         .await?;
         debug!("{:#?}", &res);
@@ -423,10 +442,11 @@ impl AcmeClient {
             ..Default::default()
         };
         let sk = EncodingKey::from_ec_pem(acc.key.as_bytes())?;
+        let algorithm = acc.algorithm()?;
 
-        let mut header = Header::new(Algorithm::ES256);
+        let mut header = Header::new(algorithm);
         header.url = Some(self.directory.new_account.clone());
-        let jwk = Jwk::from_encoding_key(&sk, Algorithm::ES256)?;
+        let jwk = Jwk::from_encoding_key(&sk, algorithm)?;
         header.jwk = Some(jwk);
 
         let mut backoff = self.create_backoff();
@@ -434,6 +454,7 @@ impl AcmeClient {
         loop {
             let jws = jws::create_jwk_jws(
                 &sk,
+                algorithm,
                 Some(&payload),
                 &self.directory.new_account,
                 &self.nonce,
@@ -484,27 +505,44 @@ impl AcmeClient {
         }
     }
 
-    pub async fn load_or_create_account(&mut self, email: &str) -> AcmeResult<LocalAccount> {
-        let acc = if let Some(mut acc) = self.config.accounts.remove(&AccountKey {
+    /// Load an existing ACME account or create a new one with a P-384 key.
+    ///
+    /// `auto_rotate_key` controls whether an existing legacy P-256 account key
+    /// is migrated to P-384 through the ACME key-change flow (RFC 8555 §7.3.5).
+    /// When rotation is disabled a warning is logged and the existing key is
+    /// left untouched.
+    pub async fn load_or_create_account(
+        &mut self,
+        email: &str,
+        auto_rotate_key: bool,
+    ) -> AcmeResult<LocalAccount> {
+        let mut acc = if let Some(mut acc) = self.config.accounts.remove(&AccountKey {
             dir_url: self.dir_url.clone(),
             email: email.to_string(),
         }) {
             if !self.check_account_exist(&acc).await? {
-                let sk = EncodingKey::from_ec_pem(acc.key.as_bytes())?;
-                let res = self.create_account(email, &sk).await?;
+                // The stored account no longer exists at the CA: create it with
+                // a fresh P-384 key rather than re-registering the legacy key.
+                let key = Self::generate_key()?;
+                let sk = EncodingKey::from_ec_pem(key.as_bytes())?;
+                let res = self.create_account(email, &sk, Algorithm::ES384).await?;
                 acc.kid = res.kid;
+                acc.key = key.to_string();
             }
             acc
         } else {
             let key = Self::generate_key()?;
             let sk = EncodingKey::from_ec_pem(key.as_bytes())?;
-            let res = self.create_account(email, &sk).await?;
+            let res = self.create_account(email, &sk, Algorithm::ES384).await?;
             LocalAccount {
                 email: email.to_string(),
                 key: key.to_string(),
                 kid: res.kid,
             }
         };
+
+        self.maybe_rotate_account_key(&mut acc, auto_rotate_key)
+            .await?;
 
         self.config.accounts.insert(
             AccountKey {
@@ -515,6 +553,118 @@ impl AcmeClient {
         );
         self.save_config()?;
         Ok(acc)
+    }
+
+    async fn maybe_rotate_account_key(
+        &mut self,
+        acc: &mut LocalAccount,
+        auto_rotate_key: bool,
+    ) -> AcmeResult<()> {
+        match acc.algorithm()? {
+            Algorithm::ES384 => {
+                debug!("ACME account key for {} is already P-384", acc.email);
+                Ok(())
+            }
+            Algorithm::ES256 if auto_rotate_key => {
+                info!(
+                    "rotating ACME account key for {} from P-256 to P-384 via key-change",
+                    acc.email
+                );
+                self.rotate_account_key(acc).await
+            }
+            Algorithm::ES256 => {
+                warn!(
+                    "ACME account {} still uses a legacy P-256 key; enable \
+                     server.tls.acme.auto_rotate_key to rotate it to P-384 \
+                     through the ACME key-change flow",
+                    acc.email
+                );
+                Ok(())
+            }
+            other => Err(AcmeError::InvalidConfig(format!(
+                "unsupported ACME account key algorithm: {other:?}"
+            ))),
+        }
+    }
+
+    /// Rotate the account key to a freshly generated P-384 key using the ACME
+    /// key-change flow (RFC 8555 §7.3.5).
+    async fn rotate_account_key(&mut self, acc: &mut LocalAccount) -> AcmeResult<()> {
+        let old_algorithm = acc.algorithm()?;
+        if old_algorithm != Algorithm::ES256 {
+            return Err(AcmeError::InvalidConfig(format!(
+                "unexpected account key algorithm for rotation: {old_algorithm:?}"
+            )));
+        }
+
+        let old_encoding = EncodingKey::from_ec_pem(acc.key.as_bytes())?;
+        let old_jwk = Jwk::from_encoding_key(&old_encoding, old_algorithm)?;
+
+        let new_key_pem = Self::generate_key()?;
+        let new_encoding = EncodingKey::from_ec_pem(new_key_pem.as_bytes())?;
+        let new_algorithm = Algorithm::ES384;
+        let new_jwk = Jwk::from_encoding_key(&new_encoding, new_algorithm)?;
+
+        // The keyChange object names the account and its old public key.
+        let key_change = json!({
+            "account": acc.kid,
+            "oldKey": old_jwk,
+        });
+
+        // Inner JWS: signed by the NEW key, no nonce, same url as the outer JWS.
+        let inner = jws::create_key_change_inner_jws(
+            &new_encoding,
+            new_algorithm,
+            &new_jwk,
+            &key_change,
+            &self.directory.key_change,
+        )?;
+
+        let mut backoff = self.create_backoff();
+        loop {
+            // Outer JWS: signed by the OLD key, kid = account URL, nonce present.
+            let outer =
+                jws::create_kid_jws(acc, Some(&inner), &self.directory.key_change, &self.nonce)?;
+            let body = serde_json::to_vec(&outer)?;
+            let resp = self
+                .client
+                .post(&self.directory.key_change)
+                .body(body)
+                .header(CONTENT_TYPE, "application/jose+json")
+                .send()
+                .await?;
+
+            let status = resp.status();
+            if let Some(nonce) = resp.headers().get(REPLAY_NONCE)
+                && let Ok(nonce) = nonce.to_str()
+            {
+                self.nonce = nonce.to_owned();
+            }
+
+            if status.is_success() {
+                acc.key = new_key_pem.to_string();
+                info!(
+                    "rotated ACME account key for {} to P-384 (ES384)",
+                    acc.email
+                );
+                return Ok(());
+            }
+
+            let text = resp.text().await?;
+            if let Some(err) = AcmeError::from_response(status, &text) {
+                return Err(err);
+            }
+
+            if let Some(next) = backoff.next_backoff() {
+                debug!("Retrying ACME key-change in {:?}", next);
+                sleep(next).await;
+            } else {
+                return Err(AcmeError::Acme {
+                    status: status.as_u16(),
+                    detail: text,
+                });
+            }
+        }
     }
 
     fn save_config(&self) -> AcmeResult<()> {
@@ -536,8 +686,9 @@ impl AcmeClient {
         Ok(())
     }
 
+    /// Generate a new P-384 account key in PKCS#8 PEM format.
     pub fn generate_key() -> AcmeResult<Zeroizing<String>> {
-        let key = p256::SecretKey::generate();
+        let key = p384::SecretKey::generate();
         Ok(key.to_pkcs8_pem(LineEnding::default())?)
     }
 
@@ -1241,7 +1392,7 @@ mod tests {
             .build()
             .await?;
 
-        let acc = c.load_or_create_account(email).await?;
+        let acc = c.load_or_create_account(email, false).await?;
 
         let domains = vec![domain];
         let mut new_order_res = c.new_order(&acc, &domains).await?;
@@ -1491,6 +1642,172 @@ mod tests {
 
         let exist = acme_client.check_account_exist(&acc).await?;
         debug!("account exist : {}", exist);
+        Ok(())
+    }
+
+    fn temp_cache_dir(tag: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("wf-acme-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn mock_client(
+        base: &str,
+        cache_dir: std::path::PathBuf,
+        account: Option<LocalAccount>,
+    ) -> AcmeClient {
+        let mut config = LocalConfig::default();
+        if let Some(account) = account {
+            config.accounts.insert(
+                AccountKey {
+                    dir_url: base.to_owned(),
+                    email: account.email.clone(),
+                },
+                account,
+            );
+        }
+        AcmeClient {
+            client: Client::new(),
+            dir_url: base.to_owned(),
+            directory: Directory {
+                new_nonce: format!("{base}/new-nonce"),
+                new_account: format!("{base}/new-account"),
+                new_order: format!("{base}/new-order"),
+                new_authz: None,
+                revoke_cert: format!("{base}/revoke-cert"),
+                key_change: format!("{base}/key-change"),
+            },
+            nonce: "test-nonce".to_owned(),
+            config,
+            cache_dir,
+        }
+    }
+
+    #[test]
+    fn generated_account_key_is_p384() -> eyre::Result<()> {
+        let p256_key = p256::SecretKey::generate().to_pkcs8_pem(LineEnding::default())?;
+        assert_eq!(account_key_algorithm(&p256_key)?, Algorithm::ES256);
+
+        let p384_key = AcmeClient::generate_key()?;
+        assert_eq!(account_key_algorithm(&p384_key)?, Algorithm::ES384);
+        Ok(())
+    }
+
+    #[test]
+    fn key_change_inner_jws_matches_rfc8555() -> eyre::Result<()> {
+        let new_key = p384::SecretKey::generate();
+        let new_pem = new_key.to_pkcs8_pem(LineEnding::default())?;
+        let new_encoding = EncodingKey::from_ec_pem(new_pem.as_bytes())?;
+        let new_jwk = Jwk::from_encoding_key(&new_encoding, Algorithm::ES384)?;
+        let key_change = json!({
+            "account": "https://example.com/acct/1",
+            "oldKey": {"kty": "EC"},
+        });
+
+        let inner = jws::create_key_change_inner_jws(
+            &new_encoding,
+            Algorithm::ES384,
+            &new_jwk,
+            &key_change,
+            "https://example.com/key-change",
+        )?;
+        let header: serde_json::Value =
+            serde_json::from_slice(&BASE64_URL_SAFE_NO_PAD.decode(&inner.protected)?)?;
+        assert_eq!(header["alg"], "ES384");
+        assert!(header.get("jwk").is_some());
+        assert!(header.get("nonce").is_none());
+        assert!(header.get("kid").is_none());
+        assert_eq!(header["url"], "https://example.com/key-change");
+
+        let body: serde_json::Value =
+            serde_json::from_slice(&BASE64_URL_SAFE_NO_PAD.decode(&inner.payload)?)?;
+        assert_eq!(body["account"], "https://example.com/acct/1");
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn rotates_existing_p256_key_when_enabled() -> eyre::Result<()> {
+        let mut server = mockito::Server::new_async().await;
+        let base = server.url();
+        let account_mock = server
+            .mock("POST", "/new-account")
+            .with_status(200)
+            .with_header("Replay-Nonce", "nonce-1")
+            .with_body("{}")
+            .create_async()
+            .await;
+        let key_change_mock = server
+            .mock("POST", "/key-change")
+            .with_status(200)
+            .with_header("Replay-Nonce", "nonce-2")
+            .with_body("{}")
+            .create_async()
+            .await;
+
+        let cache = temp_cache_dir("rotate");
+        let old_key = p256::SecretKey::generate()
+            .to_pkcs8_pem(LineEnding::default())?
+            .to_string();
+        let account = LocalAccount {
+            email: "rotate@example.com".to_owned(),
+            key: old_key,
+            kid: format!("{base}/acct/1"),
+        };
+        let mut client = mock_client(&base, cache.clone(), Some(account));
+
+        let account = client
+            .load_or_create_account("rotate@example.com", true)
+            .await?;
+        assert_eq!(account.algorithm()?, Algorithm::ES384);
+
+        account_mock.assert_async().await;
+        key_change_mock.assert_async().await;
+
+        let saved: Vec<ConfigModel> =
+            serde_json::from_slice(&std::fs::read(cache.join("config.json"))?)?;
+        assert_eq!(saved.len(), 1);
+        assert_eq!(account_key_algorithm(&saved[0].key)?, Algorithm::ES384);
+        let _ = std::fs::remove_dir_all(&cache);
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn keeps_existing_p256_key_when_rotation_disabled() -> eyre::Result<()> {
+        let mut server = mockito::Server::new_async().await;
+        let base = server.url();
+        let account_mock = server
+            .mock("POST", "/new-account")
+            .with_status(200)
+            .with_header("Replay-Nonce", "nonce-1")
+            .with_body("{}")
+            .create_async()
+            .await;
+        let no_key_change = server
+            .mock("POST", "/key-change")
+            .with_status(200)
+            .expect_at_most(0)
+            .create_async()
+            .await;
+
+        let cache = temp_cache_dir("no-rotate");
+        let old_key = p256::SecretKey::generate()
+            .to_pkcs8_pem(LineEnding::default())?
+            .to_string();
+        let account = LocalAccount {
+            email: "keep@example.com".to_owned(),
+            key: old_key,
+            kid: format!("{base}/acct/1"),
+        };
+        let mut client = mock_client(&base, cache.clone(), Some(account));
+
+        let account = client
+            .load_or_create_account("keep@example.com", false)
+            .await?;
+        assert_eq!(account.algorithm()?, Algorithm::ES256);
+        account_mock.assert_async().await;
+        no_key_change.assert_async().await;
+        let _ = std::fs::remove_dir_all(&cache);
         Ok(())
     }
 }

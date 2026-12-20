@@ -10,13 +10,14 @@ use crate::error::AcmeResult;
 
 pub fn create_jws<T: Serialize>(
     key: &EncodingKey,
+    algorithm: Algorithm,
     payload: Option<&T>,
     url: &str,
     nonce: &str,
     kid: Option<&str>,
     jwk: Option<&Jwk>,
 ) -> AcmeResult<Jws<T>> {
-    let mut header = Header::new(Algorithm::ES256);
+    let mut header = Header::new(algorithm);
 
     if let Some(kid) = kid {
         header.kid = Some(kid.to_string());
@@ -40,17 +41,42 @@ pub fn create_kid_jws<T: Serialize>(
     nonce: &str,
 ) -> AcmeResult<Jws<T>> {
     let key = EncodingKey::from_ec_pem(acc.key.as_bytes())?;
-    create_jws(&key, payload, url, nonce, Some(&acc.kid), None)
+    let algorithm = acc.algorithm()?;
+    create_jws(&key, algorithm, payload, url, nonce, Some(&acc.kid), None)
 }
 
 pub fn create_jwk_jws<T: Serialize>(
     key: &EncodingKey,
+    algorithm: Algorithm,
     payload: Option<&T>,
     url: &str,
     nonce: &str,
 ) -> AcmeResult<Jws<T>> {
-    let jwk = Jwk::from_encoding_key(key, Algorithm::ES256)?;
-    create_jws(key, payload, url, nonce, None, Some(&jwk))
+    let jwk = Jwk::from_encoding_key(key, algorithm)?;
+    create_jws(key, algorithm, payload, url, nonce, None, Some(&jwk))
+}
+
+/// Create the inner JWS of an ACME `key-change` request.
+///
+/// Per RFC 8555 §7.3.5 this JWS is signed with the **new** account key, has a
+/// `jwk` header for that key, carries the same `url` as the outer JWS, and must
+/// omit the `nonce` header. The outer request (signed with the old key and
+/// including the nonce) uses this value as its payload.
+pub fn create_key_change_inner_jws<T: Serialize>(
+    new_key: &EncodingKey,
+    new_algorithm: Algorithm,
+    new_jwk: &Jwk,
+    payload: &T,
+    url: &str,
+) -> AcmeResult<Jws<T>> {
+    let mut header = Header::new(new_algorithm);
+    header.jwk = Some(new_jwk.clone());
+    header.url = Some(url.to_string());
+    header.nonce = None;
+    header.kid = None;
+
+    let jws = jsonwebtoken::jws::encode(&header, Some(payload), new_key)?;
+    Ok(jws)
 }
 
 pub fn compute_dns01_challenge(token: &str, thumbprint: &str) -> String {

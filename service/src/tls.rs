@@ -1,5 +1,6 @@
 use axum::serve::Listener;
 use rustls::DEFAULT_VERSIONS;
+use rustls::NamedGroup;
 use rustls::crypto::aws_lc_rs;
 use std::net::SocketAddr;
 use std::path::Path;
@@ -105,6 +106,24 @@ impl ResolvesServerCert for CertResolver {
     }
 }
 
+/// Build the rustls crypto provider with post-quantum and P-384 key exchange
+/// groups preferred.
+///
+/// The hybrid ML-KEM group and P-384 come first; X25519 / P-256 stay available
+/// as compatibility fallbacks for clients that do not support the preferred
+/// groups. Certificate signing keys are already P-384 (see `server_cert_job`).
+fn crypto_provider() -> Arc<CryptoProvider> {
+    let mut provider = aws_lc_rs::default_provider();
+    provider.kx_groups.sort_by_key(|group| match group.name() {
+        NamedGroup::X25519MLKEM768 => 0,
+        NamedGroup::secp384r1 => 1,
+        NamedGroup::X25519 => 2,
+        NamedGroup::secp256r1 => 3,
+        _ => 4,
+    });
+    Arc::new(provider)
+}
+
 fn load_certified_key(
     key: impl AsRef<Path>,
     cert: impl AsRef<Path>,
@@ -116,9 +135,7 @@ fn load_certified_key(
         .collect::<Result<Vec<_>, _>>()
         .map_err(std::io::Error::other)?;
 
-    let provider = CryptoProvider::get_default()
-        .cloned()
-        .unwrap_or_else(|| Arc::new(tokio_rustls::rustls::crypto::aws_lc_rs::default_provider()));
+    let provider = crypto_provider();
 
     CertifiedKey::from_der(certs, key, &provider).map_err(std::io::Error::other)
 }
@@ -129,11 +146,7 @@ pub fn rustls_server_config(key: impl AsRef<Path>, cert: impl AsRef<Path>) -> Ar
 }
 
 pub fn rustls_server_config_with_resolver(resolver: Arc<CertResolver>) -> Arc<ServerConfig> {
-    let p = CryptoProvider::get_default().unwrap_or_else(|| {
-        let provider = aws_lc_rs::default_provider();
-        let _ = provider.install_default();
-        CryptoProvider::get_default().expect("install crypto provider error")
-    });
+    let p = crypto_provider();
 
     let mut config = ServerConfig::builder_with_provider(p.clone())
         .with_protocol_versions(DEFAULT_VERSIONS)
