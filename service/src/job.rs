@@ -13,11 +13,14 @@ use async_trait::async_trait;
 use chrono::Local;
 use chrono::TimeDelta;
 use chrono::Utc;
+use futures_util::FutureExt;
 use raw_world_state_job::RawWorldStateJob;
 use settings::JobRetryPolicy;
 use settings::JobSettings;
+use std::any::Any;
 use std::cmp;
 use std::collections::HashMap;
+use std::panic::AssertUnwindSafe;
 use std::time::Duration;
 use thiserror::Error;
 use tokio::sync::watch;
@@ -103,7 +106,21 @@ where
 }
 
 async fn run_job(conf: JobConf, job: BoxJob, tx: watch::Sender<()>) {
-    let mut dur = job.bootstrap_run_duration().await;
+    let mut dur = match AssertUnwindSafe(job.bootstrap_run_duration())
+        .catch_unwind()
+        .await
+    {
+        Ok(duration) => duration,
+        Err(payload) => {
+            error!(
+                "job {} panicked during bootstrap: {}; marking it failed",
+                job.name(),
+                panic_message(payload)
+            );
+            info!("job {} stopped", job.name());
+            return;
+        }
+    };
     match job.job_type() {
         JobType::Periodic => {
             let mut retry_count = 0;
@@ -116,8 +133,7 @@ async fn run_job(conf: JobConf, job: BoxJob, tx: watch::Sender<()>) {
                         break;
                     },
                 }
-                let r = with_timeout(&conf, &job).await;
-                match r {
+                match run_job_attempt(&conf, &job).await {
                     Ok(expect_dur) => {
                         if let Some(d) = expect_dur {
                             info!(
@@ -139,14 +155,26 @@ async fn run_job(conf: JobConf, job: BoxJob, tx: watch::Sender<()>) {
                     }
                     Err(e) => {
                         error!("run job failed: {e}");
-                        if retry_count >= conf.max_retries {
-                            error!("job {} failed, retry count exceeded", job.name());
-                            dur = calc_dur(&conf, conf.max_retries);
-                        } else {
-                            retry_count += 1;
-                            dur = calc_dur(&conf, retry_count);
+                        match next_retry_delay(&conf, &mut retry_count) {
+                            Some(delay) => {
+                                dur = delay;
+                                error!(
+                                    "job {} failed, retry {}/{} scheduled after {} secs",
+                                    job.name(),
+                                    retry_count,
+                                    conf.max_retries,
+                                    dur.as_secs()
+                                );
+                            }
+                            None => {
+                                error!(
+                                    "job {} exhausted its retry budget ({} retries); marking it failed and stopping",
+                                    job.name(),
+                                    conf.max_retries
+                                );
+                                break;
+                            }
                         }
-                        error!("job {} failed, retrying...", job.name());
                     }
                 };
                 info!(
@@ -165,12 +193,55 @@ async fn run_job(conf: JobConf, job: BoxJob, tx: watch::Sender<()>) {
     info!("job {} stopped", job.name())
 }
 
-fn calc_dur(conf: &JobConf, retry: u32) -> Duration {
-    match conf.retry_policy {
-        JobRetryPolicy::Fixed => Duration::from_secs(conf.interval_secs),
-        JobRetryPolicy::Exponential => Duration::from_secs(conf.interval_secs * 2_u64.pow(retry)),
-        JobRetryPolicy::Linear => Duration::from_secs(conf.interval_secs * (retry as u64)),
+async fn run_job_attempt(conf: &JobConf, job: &BoxJob) -> Result<Option<Duration>, JobError> {
+    let job_name = job.name().to_owned();
+    match AssertUnwindSafe(with_timeout(conf, job))
+        .catch_unwind()
+        .await
+    {
+        Ok(result) => result,
+        Err(payload) => Err(JobError::Panicked(job_name, panic_message(payload))),
     }
+}
+
+fn panic_message(payload: Box<dyn Any + Send>) -> String {
+    if let Some(message) = payload.downcast_ref::<&str>() {
+        (*message).to_owned()
+    } else if let Some(message) = payload.downcast_ref::<String>() {
+        message.clone()
+    } else {
+        "non-string panic payload".to_owned()
+    }
+}
+
+/// Reserve one retry from the job's budget and return its delay.
+///
+/// `retries_used` counts retries scheduled since the last successful run. When
+/// it reaches `max_retries`, the budget is exhausted and the job must stop.
+fn next_retry_delay(conf: &JobConf, retries_used: &mut u32) -> Option<Duration> {
+    if *retries_used >= conf.max_retries {
+        return None;
+    }
+    *retries_used += 1;
+    Some(calc_dur(conf, *retries_used))
+}
+
+fn calc_dur(conf: &JobConf, retry: u32) -> Duration {
+    let base = conf.interval_secs;
+    // A retry must never wait less than one normal interval, even if the
+    // configured backoff limit is smaller.
+    let max_backoff_secs = conf.max_backoff_secs.max(base);
+    let delay_secs = match conf.retry_policy {
+        JobRetryPolicy::Fixed => base,
+        JobRetryPolicy::Linear => base.saturating_add(base.saturating_mul(retry as u64)),
+        JobRetryPolicy::Exponential => {
+            // `1 << 63` is the largest shift that fits in u64. Any larger
+            // retry count is clamped here and then by `max_backoff_secs`.
+            let multiplier = 1_u64 << retry.min(63);
+            base.saturating_mul(multiplier)
+        }
+    };
+    Duration::from_secs(delay_secs.min(max_backoff_secs))
 }
 
 #[derive(Debug, Error)]
@@ -179,6 +250,8 @@ pub enum JobError {
     Timeout(String),
     #[error("job \"{0}\" biz error: {1}")]
     Biz(String, BizError),
+    #[error("job \"{0}\" panicked: {1}")]
+    Panicked(String, String),
 }
 
 async fn with_timeout(conf: &JobConf, job: &BoxJob) -> Result<Option<Duration>, JobError> {
@@ -275,6 +348,7 @@ struct JobConf {
     pub retry_policy: JobRetryPolicy,
     pub max_retries: u32,
     pub timeout_secs: u64,
+    pub max_backoff_secs: u64,
     pub enabled: bool,
 }
 
@@ -284,6 +358,7 @@ fn job_conf_for(name: &str, settings: &JobSettings) -> JobConf {
         retry_policy,
         max_retries,
         timeout_secs,
+        max_backoff_secs,
         overrides,
     } = settings.clone();
 
@@ -293,6 +368,7 @@ fn job_conf_for(name: &str, settings: &JobSettings) -> JobConf {
             retry_policy: o.retry_policy.unwrap_or(retry_policy),
             max_retries: o.max_retries.unwrap_or(max_retries),
             timeout_secs: o.timeout_secs.unwrap_or(timeout_secs),
+            max_backoff_secs: o.max_backoff_secs.unwrap_or(max_backoff_secs),
             enabled: o.enabled,
         },
         None => JobConf {
@@ -300,7 +376,204 @@ fn job_conf_for(name: &str, settings: &JobSettings) -> JobConf {
             retry_policy,
             max_retries,
             timeout_secs,
+            max_backoff_secs,
             enabled: true,
         },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::VecDeque;
+    use std::sync::Arc;
+    use std::sync::Mutex;
+    use std::sync::atomic::AtomicUsize;
+    use std::sync::atomic::Ordering;
+
+    fn test_conf(
+        retry_policy: JobRetryPolicy,
+        interval_secs: u64,
+        max_retries: u32,
+        max_backoff_secs: u64,
+    ) -> JobConf {
+        JobConf {
+            interval_secs,
+            retry_policy,
+            max_retries,
+            timeout_secs: 1,
+            max_backoff_secs,
+            enabled: true,
+        }
+    }
+
+    #[derive(Clone, Copy)]
+    enum ScriptedOutcome {
+        Fail,
+        Succeed,
+        Panic,
+    }
+
+    struct ScriptedJob {
+        name: &'static str,
+        attempts: Arc<AtomicUsize>,
+        script: Mutex<VecDeque<ScriptedOutcome>>,
+    }
+
+    impl ScriptedJob {
+        fn new(name: &'static str, script: Vec<ScriptedOutcome>) -> Self {
+            Self {
+                name,
+                attempts: Arc::new(AtomicUsize::new(0)),
+                script: Mutex::new(script.into()),
+            }
+        }
+    }
+
+    #[async_trait]
+    impl Job for ScriptedJob {
+        fn name(&self) -> &'static str {
+            self.name
+        }
+
+        fn job_type(&self) -> JobType {
+            JobType::Periodic
+        }
+
+        async fn job_body(&self) -> BizResult<Option<Duration>> {
+            self.attempts.fetch_add(1, Ordering::SeqCst);
+            let outcome = {
+                self.script
+                    .lock()
+                    .unwrap()
+                    .pop_front()
+                    .unwrap_or(ScriptedOutcome::Fail)
+            };
+            match outcome {
+                ScriptedOutcome::Fail => Err(BizError::custom("scripted failure")),
+                ScriptedOutcome::Succeed => Ok(Some(Duration::from_secs(5))),
+                ScriptedOutcome::Panic => panic!("scripted panic"),
+            }
+        }
+    }
+
+    #[test]
+    fn exponential_backoff_doubles_and_is_capped() {
+        let conf = test_conf(JobRetryPolicy::Exponential, 10, 20, 100);
+
+        assert_eq!(calc_dur(&conf, 1), Duration::from_secs(20));
+        assert_eq!(calc_dur(&conf, 2), Duration::from_secs(40));
+        assert_eq!(calc_dur(&conf, 3), Duration::from_secs(80));
+        assert_eq!(calc_dur(&conf, 4), Duration::from_secs(100));
+        assert_eq!(calc_dur(&conf, u32::MAX), Duration::from_secs(100));
+    }
+
+    #[test]
+    fn fixed_and_linear_backoff_are_capped() {
+        let fixed = test_conf(JobRetryPolicy::Fixed, 10, 5, 1000);
+        assert_eq!(calc_dur(&fixed, 1), Duration::from_secs(10));
+        assert_eq!(calc_dur(&fixed, 9), Duration::from_secs(10));
+
+        let linear = test_conf(JobRetryPolicy::Linear, 10, 5, 35);
+        assert_eq!(calc_dur(&linear, 0), Duration::from_secs(10));
+        assert_eq!(calc_dur(&linear, 1), Duration::from_secs(20));
+        assert_eq!(calc_dur(&linear, 2), Duration::from_secs(30));
+        assert_eq!(calc_dur(&linear, 3), Duration::from_secs(35));
+        assert_eq!(calc_dur(&linear, u32::MAX), Duration::from_secs(35));
+    }
+
+    #[test]
+    fn backoff_limit_is_never_below_the_normal_interval() {
+        let conf = test_conf(JobRetryPolicy::Exponential, 30, 5, 5);
+        assert_eq!(calc_dur(&conf, 1), Duration::from_secs(30));
+        assert_eq!(calc_dur(&conf, 5), Duration::from_secs(30));
+    }
+
+    #[test]
+    fn large_retry_counts_saturate_instead_of_overflowing() {
+        let exponential = test_conf(JobRetryPolicy::Exponential, u64::MAX, u32::MAX, u64::MAX);
+        assert_eq!(
+            calc_dur(&exponential, u32::MAX),
+            Duration::from_secs(u64::MAX)
+        );
+
+        let linear = test_conf(JobRetryPolicy::Linear, u64::MAX, u32::MAX, u64::MAX);
+        assert_eq!(calc_dur(&linear, u32::MAX), Duration::from_secs(u64::MAX));
+    }
+
+    #[test]
+    fn retry_budget_allows_exactly_max_retries_attempts() {
+        let conf = test_conf(JobRetryPolicy::Exponential, 10, 3, 1000);
+        let mut retries_used = 0;
+        let delays: Vec<_> =
+            std::iter::from_fn(|| next_retry_delay(&conf, &mut retries_used)).collect();
+
+        assert_eq!(
+            delays,
+            vec![
+                Duration::from_secs(20),
+                Duration::from_secs(40),
+                Duration::from_secs(80)
+            ]
+        );
+        assert_eq!(retries_used, 3);
+        assert_eq!(next_retry_delay(&conf, &mut retries_used), None);
+    }
+
+    #[test]
+    fn zero_retry_budget_schedules_no_retry() {
+        let conf = test_conf(JobRetryPolicy::Exponential, 10, 0, 1000);
+        let mut retries_used = 0;
+
+        assert_eq!(next_retry_delay(&conf, &mut retries_used), None);
+        assert_eq!(retries_used, 0);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn run_job_stops_after_retry_budget_is_exhausted() {
+        let conf = test_conf(JobRetryPolicy::Exponential, 10, 3, 1000);
+        let job = ScriptedJob::new("always_fails", vec![ScriptedOutcome::Fail; 10]);
+        let attempts = job.attempts.clone();
+        let (tx, _rx) = watch::channel(());
+
+        run_job(conf, Box::new(job), tx).await;
+
+        // The initial attempt plus exactly three retries.
+        assert_eq!(attempts.load(Ordering::SeqCst), 4);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn successful_run_resets_the_retry_budget() {
+        let conf = test_conf(JobRetryPolicy::Exponential, 10, 2, 1000);
+        let job = ScriptedJob::new(
+            "resets_on_success",
+            vec![
+                ScriptedOutcome::Fail,
+                ScriptedOutcome::Succeed,
+                ScriptedOutcome::Fail,
+                ScriptedOutcome::Fail,
+                ScriptedOutcome::Fail,
+                ScriptedOutcome::Fail,
+            ],
+        );
+        let attempts = job.attempts.clone();
+        let (tx, _rx) = watch::channel(());
+
+        run_job(conf, Box::new(job), tx).await;
+
+        assert_eq!(attempts.load(Ordering::SeqCst), 5);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn panicking_job_is_retried_then_marked_failed() {
+        let conf = test_conf(JobRetryPolicy::Exponential, 10, 1, 1000);
+        let job = ScriptedJob::new("panics", vec![ScriptedOutcome::Panic; 4]);
+        let attempts = job.attempts.clone();
+        let (tx, _rx) = watch::channel(());
+
+        run_job(conf, Box::new(job), tx).await;
+
+        // The initial attempt plus one retry, then the job stops.
+        assert_eq!(attempts.load(Ordering::SeqCst), 2);
     }
 }

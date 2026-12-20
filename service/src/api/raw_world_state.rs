@@ -456,14 +456,19 @@ pub async fn sync_raw_world_state(state: AppState) -> BizResult<Option<DateTime<
         }
         Err(e) => {
             let time_spent_ms = time.elapsed().as_millis();
+            let err_msg = e.to_string();
             let record = entities::raw_world_state::ActiveModel {
                 sync_time: Set(sync_time),
                 time_spent_ms: Set(time_spent_ms as i32),
-                error_msg: Set(Some(e.to_string())),
+                error_msg: Set(Some(err_msg.clone())),
                 ..Default::default()
             };
             insert_sync_record(&state.conn, record).await?;
-            Ok(None)
+            // The failure has been recorded above; still report it to the job
+            // scheduler so the retry/backoff policy applies.
+            Err(BizError::custom(format!(
+                "error on sync world state! {err_msg}"
+            )))
         }
     }
 }

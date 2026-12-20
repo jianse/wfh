@@ -67,7 +67,11 @@ interval_secs = 60
 # "fixed" "linear" or "exponential"
 # default is "exponential"
 retry_policy = "exponential"
+# maximum number of retries after the initial attempt; once the retry budget
+# is exhausted the job is marked failed and stops running
 max_retries = 5
+# upper bound for linear/exponential retry delays (never below interval_secs)
+max_backoff_secs = 86400
 
 [job.overrides.wg_world_state]
 interval_secs = 120

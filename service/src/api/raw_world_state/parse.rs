@@ -1420,8 +1420,9 @@ impl DepState {
     /// Fetch every supported game language table.
     ///
     /// The fetches run concurrently so the whole sync fits inside the job
-    /// timeout, and a per-language failure is logged instead of aborting the
-    /// languages that did succeed.
+    /// timeout. A per-language failure does not lose the languages that did
+    /// succeed, but the overall call still returns an error so the scheduler
+    /// retries it with backoff.
     pub async fn generate_all_languages(&self) -> BizResult<Vec<(GameLang, usize)>> {
         let futs = GameLang::ALL
             .into_iter()
@@ -1429,13 +1430,25 @@ impl DepState {
         let results = futures_util::future::join_all(futs).await;
 
         let mut ok = Vec::new();
+        let mut errors = Vec::new();
         for (lang, res) in results {
             match res {
                 Ok(count) => ok.push((lang, count)),
-                Err(err) => warn!("failed to sync {} language table: {err}", lang.id()),
+                Err(err) => {
+                    warn!("failed to sync {} language table: {err}", lang.id());
+                    errors.push(format!("{}: {err}", lang.id()));
+                }
             }
         }
-        Ok(ok)
+        if errors.is_empty() {
+            Ok(ok)
+        } else {
+            Err(BizError::custom(format!(
+                "failed to sync {} language table(s): {}",
+                errors.len(),
+                errors.join("; ")
+            )))
+        }
     }
 }
 

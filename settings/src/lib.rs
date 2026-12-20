@@ -149,6 +149,8 @@ pub struct JobSettingOverrides {
     pub retry_policy: Option<JobRetryPolicy>,
     pub max_retries: Option<u32>,
     pub timeout_secs: Option<u64>,
+    /// Upper bound for linear/exponential retry delays.
+    pub max_backoff_secs: Option<u64>,
     #[serde(default = "defaults::bool::_true")]
     pub enabled: bool,
 }
@@ -159,8 +161,16 @@ pub struct JobSettings {
     pub retry_policy: JobRetryPolicy,
     pub max_retries: u32,
     pub timeout_secs: u64,
+    /// Upper bound for linear/exponential retry delays. The effective bound
+    /// is never smaller than `interval_secs`.
+    #[serde(default = "default_job_max_backoff_secs")]
+    pub max_backoff_secs: u64,
     #[serde(default = "Default::default")]
     pub overrides: HashMap<String, JobSettingOverrides>,
+}
+
+fn default_job_max_backoff_secs() -> u64 {
+    24 * 60 * 60
 }
 
 impl Default for JobSettings {
@@ -170,6 +180,7 @@ impl Default for JobSettings {
             retry_policy: Default::default(),
             max_retries: 5,
             timeout_secs: 30,
+            max_backoff_secs: default_job_max_backoff_secs(),
             overrides: Default::default(),
         }
     }

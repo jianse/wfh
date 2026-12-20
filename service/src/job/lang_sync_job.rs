@@ -38,10 +38,9 @@ impl Job for LangSyncJob {
                 .collect::<Vec<_>>()
         );
 
-        // keep the published language files in sync with the frontend i18n
-        if let Err(err) = crate::data::publish_frontend_data(&self.state).await {
-            tracing::warn!("failed to publish frontend data after language sync: {err}");
-        }
+        // Keep the published language files in sync with the frontend i18n.
+        // Propagate failures so the scheduler retries the job with backoff.
+        crate::data::publish_frontend_data(&self.state).await?;
 
         Ok(Some(SYNC_INTERVAL))
     }
