@@ -26,6 +26,7 @@ import puncture from './Puncture_d.png'
 import electricity from './Electricity_d.png'
 import explosion from './Blast_d.png'
 import shardOrangeSimple from './ArchonCrystalOrangeIcon.png'
+import affinityShare from './Affinity.png'
 
 // TODO: AFFINITY_SHARE
 const map = new Map<string, string>([
@@ -71,6 +72,17 @@ const map = new Map<string, string>([
   ['SHARD_YELLOW_SIMPLE', shardYellowSimple],
   ['SHARD_ORANGE_SIMPLE', shardOrangeSimple],
   ['SHARD_VIOLET_SIMPLE', new URL('./ArchonCrystalPurpleIcon.png', import.meta.url).href],
+
+  // other
+  ['AFFINITY_SHARE', new URL('./Affinity.png', import.meta.url).href],
+
+  // focus school
+  ['MADURAI_CLEAN', new URL('./FocusSchool/FocusCleanMadurai.png', import.meta.url).href],
+  ['NARAMON_CLEAN', new URL('./FocusSchool/FocusCleanNaramon.png', import.meta.url).href],
+  ['UNAIRU_CLEAN', new URL('./FocusSchool/FocusCleanUnairu.png', import.meta.url).href],
+  ['VAZARIN_CLEAN', new URL('./FocusSchool/FocusCleanVazarin.png', import.meta.url).href],
+  ['ZENURIK_CLEAN', new URL('./FocusSchool/FocusCleanZenurik.png', import.meta.url).href],
+
 ])
 
 export function findImageUrl(name: string): string {
