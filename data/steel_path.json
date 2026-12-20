@@ -32,6 +32,7 @@
     },
     {
       "unique_name": "/Endo",
+      "name_id": "/Lotus/Language/Items/FusionBundle",
       "name": "30,000 内融核心",
       "count": 30000,
       "cost": 150
@@ -59,24 +60,28 @@
     },
     {
       "unique_name": "/Lotus/Types/Recipes/OperatorArmour/HardMode/OperatorTeshinArmsBlueprint",
+      "name_id": "/Lotus/Language/Operator/TeshinArmourArmsName",
       "name": "军神护肩套装设计图",
       "count": 1,
       "cost": 15
     },
     {
       "unique_name": "/Lotus/Types/Recipes/OperatorArmour/HardMode/OperatorTeshinBodyBlueprint",
+      "name_id": "/Lotus/Language/Operator/TeshinArmourBodyName",
       "name": "军神胸甲套装设计图",
       "count": 1,
       "cost": 25
     },
     {
       "unique_name": "/Lotus/Types/Recipes/OperatorArmour/HardMode/OperatorTeshinHeadBlueprint",
+      "name_id": "/Lotus/Language/Operator/TeshinArmourHeadName",
       "name": "军神头盔套装设计图",
       "count": 1,
       "cost": 20
     },
     {
       "unique_name": "/Lotus/Types/Recipes/OperatorArmour/HardMode/OperatorTeshinLegsBlueprint",
+      "name_id": "/Lotus/Language/Operator/TeshinArmourLegsName",
       "name": "军神护胫套装设计图",
       "count": 1,
       "cost": 25
@@ -102,6 +107,7 @@
     },
     {
       "unique_name": "",
+      "name_id": "/Lotus/Language/Items/ProjectionRandomKey",
       "name": "遗物组合包",
       "count": 1,
       "cost": 15,

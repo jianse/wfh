@@ -1,30 +1,37 @@
 [
     {
         "key": "FC_GRINEER",
-        "name": "克隆尼"
+        "name": "克隆尼",
+        "name_id": "/Lotus/Language/Game/Faction_GrineerUC"
     },
     {
         "key": "FC_CORPUS",
-        "name": "科普斯"
+        "name": "科普斯",
+        "name_id": "/Lotus/Language/Game/Faction_CorpusUC"
     },
     {
         "key": "FC_INFESTATION",
-        "name": "感染者"
+        "name": "感染者",
+        "name_id": "/Lotus/Language/Game/Faction_InfestationUC"
     },
     {
         "key": "FC_SENTINEL",
-        "name": "灵煞"
+        "name": "灵煞",
+        "name_id": "/Lotus/Language/Game/Faction_SentientUC"
     },
     {
         "key": "FC_MITW",
-        "name": "低语者"
+        "name": "低语者",
+        "name_id": "/Lotus/Language/Game/Faction_MITW"
     },
     {
         "key": "FC_TECHROT",
-        "name": "科腐者"
+        "name": "科腐者",
+        "name_id": "/Lotus/Language/1999/Faction_Techrot"
     },
     {
         "key": "FC_SCALDRA",
-        "name": "炽蛇军"
+        "name": "炽蛇军",
+        "name_id": "/Lotus/Language/1999/Faction_Scaldra"
     }
 ]
