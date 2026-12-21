@@ -18,7 +18,7 @@ pub struct LangSyncJob {
 
 #[async_trait]
 impl Job for LangSyncJob {
-    fn name(&self) -> &'static str {
+    fn name(&self) -> &str {
         "lang_sync"
     }
 

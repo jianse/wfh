@@ -23,7 +23,7 @@ pub struct ServerCertJob {
 
 #[async_trait]
 impl Job for ServerCertJob {
-    fn name(&self) -> &'static str {
+    fn name(&self) -> &str {
         "server_cert"
     }
 

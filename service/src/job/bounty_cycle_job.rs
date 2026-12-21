@@ -15,7 +15,7 @@ pub struct BountyCycleJob {
 
 #[async_trait]
 impl Job for BountyCycleJob {
-    fn name(&self) -> &'static str {
+    fn name(&self) -> &str {
         "bounty_cycle"
     }
 

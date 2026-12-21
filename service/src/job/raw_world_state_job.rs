@@ -16,7 +16,7 @@ pub struct RawWorldStateJob {
 
 #[async_trait]
 impl Job for RawWorldStateJob {
-    fn name(&self) -> &'static str {
+    fn name(&self) -> &str {
         "raw_world_state"
     }
 

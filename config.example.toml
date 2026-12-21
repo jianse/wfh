@@ -83,6 +83,28 @@ enabled = false
 [job.overrides.lang_sync]
 timeout_secs = 600
 
+# External background jobs are executables that implement the worker protocol
+# (one JSON request on stdin, one JSON response on stdout). Their command must
+# exist and be executable when the Host starts. The example below is disabled
+# until a real worker binary is installed at the configured path.
+# [job.overrides.oss_https]
+# interval_secs = 300
+# timeout_secs = 120
+# max_retries = 5
+# max_backoff_secs = 21600
+# enabled = true
+#
+# [job.plugins.oss_https]
+# command = "./plugins/oss-https-updater"
+# args = ["run"]
+#
+# [job.plugins.oss_https.config]
+# endpoint = "https://oss-cn-hongkong.aliyuncs.com"
+# bucket = "wfh-site"
+# domain = "wfh.ntboy.top"
+# cert_file = "./tls/current/cert.pem"
+# key_file = "./tls/current/key.pem"
+
 # generated site files
 #
 # The backend generates two sets of static files below a site root, at exactly

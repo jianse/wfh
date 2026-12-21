@@ -31,13 +31,14 @@ use tracing::trace;
 
 mod bounty_cycle_job;
 mod lang_sync_job;
+mod plugin_job;
 mod raw_world_state_job;
 pub mod server_cert_job;
 
 type BoxJob = Box<dyn Job + Send + Sync>;
 
 pub struct JobRegistry<S> {
-    jobs: HashMap<&'static str, (JobConf, BoxJob)>,
+    jobs: HashMap<String, (JobConf, BoxJob)>,
     // state: AppState,
     signal: S,
     // broadcast: tokio::sync::broadcast::Sender<()>,
@@ -46,37 +47,29 @@ impl<S> JobRegistry<S>
 where
     S: Future<Output = ()> + Send + 'static,
 {
-    pub fn new(state: AppState, signal: S) -> Self {
+    pub fn new(state: AppState, signal: S) -> crate::error::Result<Self> {
         let mut jobs = HashMap::new();
 
-        // let (broadcast, rx1) = tokio::sync::broadcast::channel::<()>(16);
-        let job = WgWorldStateJob::new(state.clone()).boxed();
-        let conf = job_conf_for(job.name(), &state.settings.job);
-        jobs.insert(job.name(), (conf, job));
-
-        let job = RawWorldStateJob::new(state.clone()).boxed();
-        let conf = job_conf_for(job.name(), &state.settings.job);
-        jobs.insert(job.name(), (conf, job));
-
-        let job = BountyCycleJob::new(state.clone()).boxed();
-        let conf = job_conf_for(job.name(), &state.settings.job);
-        jobs.insert(job.name(), (conf, job));
-
-        let job = lang_sync_job::LangSyncJob::new(state.clone()).boxed();
-        let conf = job_conf_for(job.name(), &state.settings.job);
-        jobs.insert(job.name(), (conf, job));
-
-        let job = server_cert_job::ServerCertJob::new(state.clone()).boxed();
-        let conf = job_conf_for(job.name(), &state.settings.job);
-        jobs.insert(job.name(), (conf, job));
-
-        info!("registered jobs: {:?}", jobs.keys());
-        JobRegistry {
-            jobs,
-            // state,
-            signal,
-            // broadcast,
+        for job in [
+            WgWorldStateJob::new(state.clone()).boxed(),
+            RawWorldStateJob::new(state.clone()).boxed(),
+            BountyCycleJob::new(state.clone()).boxed(),
+            lang_sync_job::LangSyncJob::new(state.clone()).boxed(),
+            server_cert_job::ServerCertJob::new(state.clone()).boxed(),
+        ] {
+            register_job(&mut jobs, &state.settings.job, job)?;
         }
+
+        for (name, spec) in &state.settings.job.plugins {
+            ensure_job_name_available(&jobs, name)?;
+            plugin_job::validate(name, spec).map_err(crate::error::Error::JobConfig)?;
+            let job: BoxJob = Box::new(plugin_job::PluginJob::new(name.clone(), spec.clone()));
+            let conf = job_conf_for(name, &state.settings.job);
+            jobs.insert(name.clone(), (conf, job));
+        }
+
+        info!("registered jobs: {:?}", jobs.keys().collect::<Vec<_>>());
+        Ok(JobRegistry { jobs, signal })
     }
 
     pub async fn start(self) {
@@ -103,6 +96,35 @@ where
             });
         }
     }
+}
+
+fn register_job(
+    jobs: &mut HashMap<String, (JobConf, BoxJob)>,
+    settings: &JobSettings,
+    job: BoxJob,
+) -> crate::error::Result<()> {
+    let name = job.name().to_owned();
+    ensure_job_name_available(jobs, &name)?;
+    let conf = job_conf_for(&name, settings);
+    jobs.insert(name, (conf, job));
+    Ok(())
+}
+
+fn ensure_job_name_available(
+    jobs: &HashMap<String, (JobConf, BoxJob)>,
+    name: &str,
+) -> crate::error::Result<()> {
+    if name.trim().is_empty() {
+        return Err(crate::error::Error::JobConfig(
+            "job name must not be empty".to_owned(),
+        ));
+    }
+    if jobs.contains_key(name) {
+        return Err(crate::error::Error::JobConfig(format!(
+            "job name \"{name}\" is registered more than once"
+        )));
+    }
+    Ok(())
 }
 
 async fn run_job(conf: JobConf, job: BoxJob, tx: watch::Sender<()>) {
@@ -271,7 +293,7 @@ pub enum JobType {
 #[async_trait]
 pub trait Job {
     /// job's name
-    fn name(&self) -> &'static str;
+    fn name(&self) -> &str;
 
     /// get bootstrap run duration
     /// default is zero means run bootstrap immediately
@@ -294,7 +316,7 @@ pub struct WgWorldStateJob {
 
 #[async_trait]
 impl Job for WgWorldStateJob {
-    fn name(&self) -> &'static str {
+    fn name(&self) -> &str {
         "wg_world_state"
     }
 
@@ -360,6 +382,7 @@ fn job_conf_for(name: &str, settings: &JobSettings) -> JobConf {
         timeout_secs,
         max_backoff_secs,
         overrides,
+        plugins: _,
     } = settings.clone();
 
     match overrides.get(name) {
@@ -417,6 +440,7 @@ mod tests {
     struct ScriptedJob {
         name: &'static str,
         attempts: Arc<AtomicUsize>,
+        attempt_times: Arc<Mutex<Vec<tokio::time::Instant>>>,
         script: Mutex<VecDeque<ScriptedOutcome>>,
     }
 
@@ -425,6 +449,7 @@ mod tests {
             Self {
                 name,
                 attempts: Arc::new(AtomicUsize::new(0)),
+                attempt_times: Arc::new(Mutex::new(Vec::new())),
                 script: Mutex::new(script.into()),
             }
         }
@@ -432,7 +457,7 @@ mod tests {
 
     #[async_trait]
     impl Job for ScriptedJob {
-        fn name(&self) -> &'static str {
+        fn name(&self) -> &str {
             self.name
         }
 
@@ -442,6 +467,10 @@ mod tests {
 
         async fn job_body(&self) -> BizResult<Option<Duration>> {
             self.attempts.fetch_add(1, Ordering::SeqCst);
+            self.attempt_times
+                .lock()
+                .unwrap()
+                .push(tokio::time::Instant::now());
             let outcome = {
                 self.script
                     .lock()
@@ -529,6 +558,41 @@ mod tests {
         assert_eq!(retries_used, 0);
     }
 
+    #[test]
+    fn registry_rejects_empty_and_duplicate_job_names() {
+        let mut jobs = HashMap::new();
+        let job: BoxJob = Box::new(ScriptedJob::new("builtin_job", vec![]));
+        jobs.insert(
+            "builtin_job".to_owned(),
+            (test_conf(JobRetryPolicy::Exponential, 10, 1, 100), job),
+        );
+
+        assert!(ensure_job_name_available(&jobs, "builtin_job").is_err());
+        assert!(ensure_job_name_available(&jobs, "  ").is_err());
+        assert!(ensure_job_name_available(&jobs, "external_job").is_ok());
+    }
+
+    #[test]
+    fn job_overrides_can_disable_and_tune_an_external_job() {
+        let mut settings = JobSettings::default();
+        settings.overrides.insert(
+            "oss_https".to_owned(),
+            settings::JobSettingOverrides {
+                interval_secs: Some(300),
+                max_backoff_secs: Some(21600),
+                enabled: false,
+                ..Default::default()
+            },
+        );
+
+        let conf = job_conf_for("oss_https", &settings);
+
+        assert!(!conf.enabled);
+        assert_eq!(conf.interval_secs, 300);
+        assert_eq!(conf.max_backoff_secs, 21600);
+        assert!(matches!(conf.retry_policy, JobRetryPolicy::Exponential));
+    }
+
     #[tokio::test(start_paused = true)]
     async fn run_job_stops_after_retry_budget_is_exhausted() {
         let conf = test_conf(JobRetryPolicy::Exponential, 10, 3, 1000);
@@ -562,6 +626,35 @@ mod tests {
         run_job(conf, Box::new(job), tx).await;
 
         assert_eq!(attempts.load(Ordering::SeqCst), 5);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn successful_next_run_cannot_go_below_interval() {
+        let conf = test_conf(JobRetryPolicy::Exponential, 300, 0, 1000);
+        let job = ScriptedJob::new(
+            "short_next_run",
+            vec![
+                ScriptedOutcome::Succeed,
+                ScriptedOutcome::Succeed,
+                ScriptedOutcome::Fail,
+            ],
+        );
+        let attempt_times = job.attempt_times.clone();
+        let (tx, _rx) = watch::channel(());
+
+        run_job(conf, Box::new(job), tx).await;
+
+        // ScriptedJob reports 5 seconds, but the scheduler floor is 300.
+        let attempt_times = attempt_times.lock().unwrap();
+        assert_eq!(attempt_times.len(), 3);
+        assert_eq!(
+            attempt_times[1] - attempt_times[0],
+            Duration::from_secs(300)
+        );
+        assert_eq!(
+            attempt_times[2] - attempt_times[1],
+            Duration::from_secs(300)
+        );
     }
 
     #[tokio::test(start_paused = true)]

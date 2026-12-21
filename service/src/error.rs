@@ -26,6 +26,9 @@ pub enum Error {
 
     #[error(transparent)]
     Publish(#[from] publish::PublishError),
+
+    #[error("invalid job configuration: {0}")]
+    JobConfig(String),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

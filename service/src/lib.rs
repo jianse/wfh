@@ -313,7 +313,7 @@ pub async fn serve() -> Result<()> {
     tokio::spawn(start_ctl_endpoint(tx.clone(), rx2));
 
     // start background jobs
-    let job = JobRegistry::new(state.clone(), shutdown_signal(tx.subscribe()));
+    let job = JobRegistry::new(state.clone(), shutdown_signal(tx.subscribe()))?;
     tokio::task::spawn(job.start());
 
     // load public export on startup, then publish the frontend data set

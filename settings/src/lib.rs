@@ -155,6 +155,22 @@ pub struct JobSettingOverrides {
     pub enabled: bool,
 }
 
+/// Configuration for an external background job executable.
+///
+/// The task name is the key of [`JobSettings::plugins`]; `args` and `config`
+/// are passed to the worker by the service's plugin adapter.
+#[derive(Deserialize, Serialize, Debug, Clone)]
+pub struct PluginJobSpec {
+    /// Executable to launch. Relative paths resolve against the Host working
+    /// directory; absolute paths are recommended for deployment.
+    pub command: PathBuf,
+    #[serde(default)]
+    pub args: Vec<String>,
+    /// Non-sensitive configuration passed verbatim to the worker.
+    #[serde(default)]
+    pub config: serde_json::Value,
+}
+
 #[derive(Deserialize, Serialize, Debug, Clone)]
 pub struct JobSettings {
     pub interval_secs: u64,
@@ -165,6 +181,8 @@ pub struct JobSettings {
     /// is never smaller than `interval_secs`.
     #[serde(default = "default_job_max_backoff_secs")]
     pub max_backoff_secs: u64,
+    #[serde(default)]
+    pub plugins: HashMap<String, PluginJobSpec>,
     #[serde(default = "Default::default")]
     pub overrides: HashMap<String, JobSettingOverrides>,
 }
@@ -181,6 +199,7 @@ impl Default for JobSettings {
             max_retries: 5,
             timeout_secs: 30,
             max_backoff_secs: default_job_max_backoff_secs(),
+            plugins: Default::default(),
             overrides: Default::default(),
         }
     }
@@ -775,5 +794,58 @@ mod data_settings_tests {
                 _ => panic!("expected local"),
             }
         }
+    }
+
+    #[test]
+    fn parses_plugin_jobs_with_defaults_and_overrides() {
+        let defaults = Config::try_from(&Settings::default()).unwrap();
+        let settings: Settings = Config::builder()
+            .add_source(defaults)
+            .add_source(config::File::from_str(
+                r#"
+[job.overrides.oss_https]
+interval_secs = 300
+max_backoff_secs = 21600
+enabled = true
+
+[job.plugins.oss_https]
+command = "./plugins/oss-https-updater"
+args = ["run"]
+
+[job.plugins.oss_https.config]
+domain = "wfh.ntboy.top"
+retries = 3
+"#,
+                config::FileFormat::Toml,
+            ))
+            .build()
+            .unwrap()
+            .try_deserialize()
+            .unwrap();
+
+        assert!(Settings::default().job.plugins.is_empty());
+        assert_eq!(settings.job.max_backoff_secs, 86400);
+        let plugin = &settings.job.plugins["oss_https"];
+        assert_eq!(plugin.command, PathBuf::from("./plugins/oss-https-updater"));
+        assert_eq!(plugin.args, ["run"]);
+        assert_eq!(plugin.config["domain"], "wfh.ntboy.top");
+        assert_eq!(plugin.config["retries"], 3);
+        let overrides = &settings.job.overrides["oss_https"];
+        assert_eq!(overrides.interval_secs, Some(300));
+        assert_eq!(overrides.max_backoff_secs, Some(21600));
+
+        let minimal: Settings = Config::builder()
+            .add_source(Config::try_from(&Settings::default()).unwrap())
+            .add_source(config::File::from_str(
+                "[job.plugins.minimal]\ncommand = \"worker\"",
+                config::FileFormat::Toml,
+            ))
+            .build()
+            .unwrap()
+            .try_deserialize()
+            .unwrap();
+        let minimal_plugin = &minimal.job.plugins["minimal"];
+        assert!(minimal_plugin.args.is_empty());
+        assert!(minimal_plugin.config.is_null());
     }
 }
