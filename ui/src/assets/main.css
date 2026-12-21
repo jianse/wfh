@@ -1,6 +1,5 @@
 @import './base.css';
 @import 'tailwindcss';
-@import 'tailwindcss-primeui';
 
 /* 新版 UI 的全部样式：@theme 设计令牌 + @layer components 组件类（Tailwind @apply）。 */
 @import '../styles/ui.css';

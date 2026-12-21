@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useTimestamp } from '@vueuse/core'
+import { useSecondTimestamp } from '@/lib/time'
 import type { RawWorldState } from '@/api/world_state'
 import WorldStatePanel from './WorldStatePanel.vue'
 import CountDown from '@/components/CountDown.vue'
@@ -8,7 +8,7 @@ import CountDown from '@/components/CountDown.vue'
 const props = defineProps<{ rawWorldState: RawWorldState | undefined; icon?: string }>()
 const emit = defineEmits<{ timeUp: [] }>()
 
-const now = useTimestamp({ interval: 1000 })
+const now = useSecondTimestamp()
 const traders = computed(() => props.rawWorldState?.VoidTraders ?? [])
 
 function isActive(activation?: string, expiry?: string): boolean {

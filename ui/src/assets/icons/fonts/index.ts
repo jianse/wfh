@@ -26,7 +26,6 @@ import puncture from './Puncture_d.png'
 import electricity from './Electricity_d.png'
 import explosion from './Blast_d.png'
 import shardOrangeSimple from './ArchonCrystalOrangeIcon.png'
-import affinityShare from './Affinity.png'
 
 // TODO: AFFINITY_SHARE
 const map = new Map<string, string>([

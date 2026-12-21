@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, type Component } from 'vue'
-import { useTimestamp } from '@vueuse/core'
+import { useSecondTimestamp } from '@/lib/time'
 import { get_raw_world_state, force_reload, type RawWorldState } from '@/api/world_state'
 import { useUiStore } from '@/stores/ui'
 import { useAuthStore } from '@/stores/auth'
@@ -91,7 +91,7 @@ const raw = computed(() =>
 )
 const loading = ref(false)
 const autoRefresh = ref(true)
-const now = useTimestamp({ interval: 1000 })
+const now = useSecondTimestamp()
 const lastFetch = ref(Date.now())
 const REFRESH_MS = 60000
 

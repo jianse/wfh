@@ -19,7 +19,7 @@ export default defineConfigWithVueTs(
 
   {
     name: 'app/files-to-ignore',
-    ignores: ['**/dist/**', '**/dist-ssr/**', '**/coverage/**', 'cache/**', '**/legacy/**'],
+    ignores: ['**/dist/**', '**/dist-ssr/**', '**/coverage/**', 'cache/**'],
   },
 
   pluginVue.configs['flat/essential'],

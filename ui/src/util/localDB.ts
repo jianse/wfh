@@ -657,7 +657,6 @@ export const useORelics = () =>
 export const BLUEPRINT_TEMPLATE_KEY = '/Lotus/Language/Items/BlueprintAndItem'
 
 export const useORecipes = () =>{
-  const gameLang = useGameLangStore()
   return useTranslated(
     useObservable(liveQuery(() => db.Recipes.toArray()) as unknown as Observable<Recipe[]>, {
       initialValue: [],

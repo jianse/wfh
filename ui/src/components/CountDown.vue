@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
-import { useTimestamp } from '@vueuse/core'
+import { useSecondTimestamp } from '@/lib/time'
 
 const props = defineProps<{ time: string | Date | number | undefined | null }>()
 const emit = defineEmits<{ 'hit-zero': [] }>()
 
-const now = useTimestamp({ interval: 1000 })
+const now = useSecondTimestamp()
 
 function fmt(diffMs: number): string {
   const neg = diffMs < 0
