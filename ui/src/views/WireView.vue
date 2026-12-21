@@ -2,12 +2,15 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import DataPager from '@/components/DataPager.vue'
 import ClearableInput from '@/components/ClearableInput.vue'
+import WireEntriesPanel from '@/components/WireEntriesPanel.vue'
 import { useUiStore } from '@/stores/ui'
 import { list_wire_pending, resolve_wire, set_wire_unclear, type WirePending } from '@/api/wire'
 import { get_lang_items, search_langs, type LangItem } from '@/api/langs'
 import { reload } from '@/api/deps'
 
 const ui = useUiStore()
+/** pending = 自动识别失败的条目；entries = wire.json 里全部已写入的映射 */
+const mode = ref<'pending' | 'entries'>('pending')
 
 const page = ref(1)
 const size = ref(20)
@@ -173,13 +176,32 @@ onBeforeUnmount(() => {
   <section class="view active" id="view-wire" data-od-id="wire">
     <div class="page-head">
       <p class="eyebrow">管理后台 · 语言映射</p>
-      <h1 class="h2">语言映射待处理</h1>
+      <h1 class="h2">语言映射修正</h1>
       <p class="lead">
-        这些条目的文本无法自动匹配到唯一语言键，需要管理员手动指定。多候选的选择其一，无候选的搜索语言键；保存后写入映射文件，点击「重新加载」后生效。
+        自动识别无法确定唯一语言键的条目列在「待处理」中；已经写入 wire.json 的映射（包括自动匹配和人工修正的）可以在「全部映射」里检索、修改或删除。保存后写入映射文件，点击「重新加载」后对导出生效。
       </p>
     </div>
 
     <div class="page-tools">
+      <button
+        class="btn"
+        :class="mode === 'pending' ? 'btn-primary' : 'btn-secondary'"
+        @click="mode = 'pending'"
+      >
+        待处理
+      </button>
+      <button
+        class="btn"
+        :class="mode === 'entries' ? 'btn-primary' : 'btn-secondary'"
+        @click="mode = 'entries'"
+      >
+        全部映射
+      </button>
+      <button class="btn btn-primary" :disabled="reloading" @click="doReload">重新加载</button>
+    </div>
+
+    <template v-if="mode === 'pending'">
+      <div class="page-tools">
       <ClearableInput
         v-model="query"
         id="wire-search"
@@ -188,7 +210,6 @@ onBeforeUnmount(() => {
         @clear="onClearInput"
       />
       <button class="btn btn-secondary" :disabled="loading" @click="load">刷新</button>
-      <button class="btn btn-primary" :disabled="reloading" @click="doReload">重新加载</button>
       <select v-model="unclearFilter" class="input" id="wire-unclear" @change="onFilterChange">
         <option value="">全部</option>
         <option value="unclear">仅存疑</option>
@@ -211,6 +232,7 @@ onBeforeUnmount(() => {
           <div class="flex items-center gap-2.5 flex-wrap">
             <code class="text-[12px] break-all">{{ row.unique_name }}</code>
             <span class="tag">{{ row.prop }}</span>
+            <span v-if="row.reason" class="tag">{{ row.reason }}</span>
             <span v-if="row.unclear" class="tag">存疑</span>
           </div>
           <div class="mt-1.5 text-[13px] text-muted">
@@ -281,5 +303,8 @@ onBeforeUnmount(() => {
       @size-change="onSizeChange"
       @go="onPage"
     />
+    </template>
+
+    <WireEntriesPanel v-else />
   </section>
 </template>

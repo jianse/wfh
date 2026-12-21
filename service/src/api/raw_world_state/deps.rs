@@ -54,7 +54,14 @@ pub(crate) fn authed_routes(state: AppState) -> Router<AppState> {
         )
         .route(
             "/wire/unclear",
-            post(set_wire_unclear).layer(RequireRoleLayer::at_least(state, Role::Admin)),
+            post(set_wire_unclear).layer(RequireRoleLayer::at_least(state.clone(), Role::Admin)),
+        )
+        .route(
+            "/wire/entries",
+            get(list_wire_entries)
+                .post(set_wire_entry)
+                .delete(delete_wire_entry)
+                .layer(RequireRoleLayer::at_least(state, Role::Admin)),
         )
 }
 
@@ -323,6 +330,10 @@ fn wire_pending_path(state: &AppState) -> std::path::PathBuf {
     state.deps.data_dir().join(export::PENDING_FILE)
 }
 
+fn wire_path(state: &AppState) -> std::path::PathBuf {
+    state.deps.data_dir().join("wire.json")
+}
+
 fn wire_unclear_path(state: &AppState) -> std::path::PathBuf {
     state.deps.data_dir().join("wire_unclear.json")
 }
@@ -347,6 +358,227 @@ fn save_unclear_marks(state: &AppState, marks: &[UnclearMark]) -> BizResult<()> 
         serde_json::to_string_pretty(marks)?,
     )?;
     Ok(())
+}
+
+/// A property whose value is a `|VAR|` template key (level stats / ModSet
+/// stats), as opposed to a plain language key.
+fn is_template_prop(prop: &str) -> bool {
+    prop == "stats" || prop.contains(".stats.") || prop.starts_with("levelStats")
+}
+
+/// Check a manual key before it is written into `wire.json`.
+///
+/// A key must exist in the language table the wire map was generated against.
+/// When the entry is still pending we also know its raw text, so a key whose
+/// text does not reproduce that raw text is rejected — otherwise the next
+/// regeneration would silently discard it.
+fn validate_wire_key(
+    state: &AppState,
+    unique_name: &str,
+    prop: &str,
+    key: &str,
+) -> BizResult<()> {
+    let wire = export::load_wire_file(&wire_path(state))?;
+    let lang_id = if wire.lang.is_empty() {
+        "intl_zh"
+    } else {
+        wire.lang.as_str()
+    };
+    let lang = GameLang::from_id(lang_id).unwrap_or(GameLang::IntlZh);
+    let table = state.deps.language_table(lang)?;
+    if table.is_empty() {
+        return Err(BizError::custom(format!(
+            "language table {lang_id} is not available"
+        )));
+    }
+    let Some(text) = table.get(key) else {
+        return Err(BizError::custom(format!(
+            "language key {key} is not in the {lang_id} language table"
+        )));
+    };
+
+    let pending = load_wire_pending(state)
+        .into_iter()
+        .find(|entry| entry.unique_name == unique_name && entry.prop == prop);
+    let Some(entry) = pending else {
+        return Ok(());
+    };
+
+    if is_template_prop(prop) {
+        let reproduces = match export::template::parse_template(text) {
+            Some(parts) => export::template::match_parts(&parts, &entry.raw).is_some(),
+            None => text == &entry.raw,
+        };
+        if !reproduces {
+            return Err(BizError::custom(format!(
+                "template {key} cannot reproduce the raw text"
+            )));
+        }
+    }
+
+    Ok(())
+}
+
+/// Write a manual decision into `wire.json` and clear its pending/unclear state.
+fn apply_wire_mapping(
+    state: &AppState,
+    unique_name: &str,
+    prop: &str,
+    key: &str,
+    validate: bool,
+) -> BizResult<()> {
+    let unique_name = unique_name.trim();
+    let prop = prop.trim();
+    let key = key.trim();
+    if unique_name.is_empty() || prop.is_empty() || key.is_empty() {
+        return Err(BizError::custom(
+            "unique_name, prop and key are all required",
+        ));
+    }
+    if key == "[?]" {
+        return Err(BizError::custom("[?] is not a valid language key"));
+    }
+
+    if validate {
+        validate_wire_key(state, unique_name, prop, key)?;
+    }
+
+    let path = wire_path(state);
+    let mut wire = export::load_wire_map(&path).unwrap_or_default();
+    wire.entry(unique_name.to_owned())
+        .or_default()
+        .insert(prop.to_owned(), key.to_owned());
+    export::write_wire_map(&path, &wire)?;
+
+    let rest: Vec<_> = load_wire_pending(state)
+        .into_iter()
+        .filter(|entry| !(entry.unique_name == unique_name && entry.prop == prop))
+        .collect();
+    std::fs::write(
+        wire_pending_path(state),
+        serde_json::to_string_pretty(&rest)?,
+    )?;
+
+    let marks: Vec<_> = load_unclear_marks(state)
+        .into_iter()
+        .filter(|mark| !(mark.unique_name == unique_name && mark.prop == prop))
+        .collect();
+    save_unclear_marks(state, &marks)?;
+
+    Ok(())
+}
+
+/// One flattened row of `wire.json` for the manual editor.
+#[derive(Debug, Serialize)]
+struct WireEntryItem {
+    unique_name: String,
+    prop: String,
+    key: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct WireEntriesQuery {
+    #[serde(default)]
+    q: Option<String>,
+    #[serde(default)]
+    page: Option<u64>,
+    #[serde(default)]
+    page_size: Option<u64>,
+}
+
+/// List the mappings currently written in `wire.json` so an administrator can
+/// inspect and fix a non-pending / heuristic entry as well.
+async fn list_wire_entries(
+    State(state): State<AppState>,
+    Query(query): Query<WireEntriesQuery>,
+) -> BizResult<BizResponse<Page<WireEntryItem>>> {
+    let keyword = query.q.unwrap_or_default().trim().to_lowercase();
+    let page = query.page.unwrap_or(0);
+    let page_size = query.page_size.unwrap_or(20).clamp(1, 200);
+
+    let wire = export::load_wire_map(&wire_path(&state))?;
+    let mut entries: Vec<WireEntryItem> = wire
+        .into_iter()
+        .flat_map(|(unique_name, props)| {
+            props.into_iter().map(move |(prop, key)| WireEntryItem {
+                unique_name: unique_name.clone(),
+                prop,
+                key,
+            })
+        })
+        .filter(|entry| {
+            keyword.is_empty()
+                || entry.unique_name.to_lowercase().contains(&keyword)
+                || entry.prop.to_lowercase().contains(&keyword)
+                || entry.key.to_lowercase().contains(&keyword)
+        })
+        .collect();
+    entries.sort_by(|a, b| {
+        a.unique_name
+            .cmp(&b.unique_name)
+            .then_with(|| a.prop.cmp(&b.prop))
+    });
+
+    let total = entries.len() as u64;
+    let items = entries
+        .into_iter()
+        .skip((page * page_size) as usize)
+        .take(page_size as usize)
+        .collect();
+
+    Ok(BizResponse::ok_page(page, page_size, total, items))
+}
+
+#[derive(Debug, Deserialize)]
+struct SetWireEntryRequest {
+    unique_name: String,
+    prop: String,
+    key: String,
+}
+
+/// Set (or overwrite) a wire mapping manually.
+async fn set_wire_entry(
+    State(state): State<AppState>,
+    Json(req): Json<SetWireEntryRequest>,
+) -> BizResult<BizResponse> {
+    apply_wire_mapping(
+        &state,
+        &req.unique_name,
+        &req.prop,
+        &req.key,
+        true,
+    )?;
+    Ok(BizResponse::ok())
+}
+
+#[derive(Debug, Deserialize)]
+struct DeleteWireEntryQuery {
+    unique_name: String,
+    prop: String,
+}
+
+/// Remove a manual wire mapping. A reload regenerates the pending entry if the
+/// property still cannot be resolved automatically.
+async fn delete_wire_entry(
+    State(state): State<AppState>,
+    Query(query): Query<DeleteWireEntryQuery>,
+) -> BizResult<BizResponse> {
+    let path = wire_path(&state);
+    let mut wire = export::load_wire_map(&path)?;
+    if let Some(props) = wire.get_mut(&query.unique_name) {
+        props.remove(&query.prop);
+        if props.is_empty() {
+            wire.remove(&query.unique_name);
+        }
+    }
+    export::write_wire_map(&path, &wire)?;
+
+    let marks: Vec<_> = load_unclear_marks(&state)
+        .into_iter()
+        .filter(|mark| !(mark.unique_name == query.unique_name && mark.prop == query.prop))
+        .collect();
+    save_unclear_marks(&state, &marks)?;
+    Ok(BizResponse::ok())
 }
 
 /// List the wire entries that could not be resolved automatically, for a manual
@@ -413,33 +645,7 @@ async fn resolve_wire(
     State(state): State<AppState>,
     Json(req): Json<ResolveWireRequest>,
 ) -> BizResult<BizResponse> {
-    if req.key.trim().is_empty() {
-        return Err(BizError::custom("a language key is required"));
-    }
-
-    // seed the chosen key so the next generation keeps it
-    let wire_path = state.deps.data_dir().join("wire.json");
-    let mut wire = export::load_wire_map(&wire_path).unwrap_or_default();
-    wire.entry(req.unique_name.clone())
-        .or_default()
-        .insert(req.prop.clone(), req.key);
-    export::write_wire_map(&wire_path, &wire)?;
-
-    // remove the resolved entry from the pending list
-    let pending_path = wire_pending_path(&state);
-    let rest: Vec<_> = load_wire_pending(&state)
-        .into_iter()
-        .filter(|entry| !(entry.unique_name == req.unique_name && entry.prop == req.prop))
-        .collect();
-    std::fs::write(&pending_path, serde_json::to_string_pretty(&rest)?)?;
-
-    // and clear its "unclear" mark, if any
-    let marks: Vec<_> = load_unclear_marks(&state)
-        .into_iter()
-        .filter(|mark| !(mark.unique_name == req.unique_name && mark.prop == req.prop))
-        .collect();
-    save_unclear_marks(&state, &marks)?;
-
+    apply_wire_mapping(&state, &req.unique_name, &req.prop, &req.key, true)?;
     Ok(BizResponse::ok())
 }
 
@@ -511,4 +717,18 @@ async fn list_game_langs(
     }
 
     Ok(BizResponse::ok_with(items))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_template_prop;
+
+    #[test]
+    fn classifies_template_properties() {
+        assert!(is_template_prop("stats"));
+        assert!(is_template_prop("levelStats.0.stats.0"));
+        assert!(is_template_prop("levelStats.0"));
+        assert!(!is_template_prop("name"));
+        assert!(!is_template_prop("description.0"));
+    }
 }

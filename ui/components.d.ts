@@ -42,6 +42,7 @@ declare module 'vue' {
     InvasionsPanel: typeof import('./src/components/world_state/InvasionsPanel.vue')['default']
     ItemBox: typeof import('./src/components/item/ItemBox.vue')['default']
     ItemImage: typeof import('./src/components/item/ItemImage.vue')['default']
+    LangKeySearch: typeof import('./src/components/LangKeySearch.vue')['default']
     LoginOrOfflineDialog: typeof import('./src/components/LoginOrOfflineDialog.vue')['default']
     NightwavePanel: typeof import('./src/components/world_state/NightwavePanel.vue')['default']
     OmegaMod: typeof import('./src/components/mods/Omega/OmegaMod.vue')['default']
@@ -72,6 +73,7 @@ declare module 'vue' {
     VoidTraderPanel: typeof import('./src/components/world_state/VoidTraderPanel.vue')['default']
     WarframeDetailModal: typeof import('./src/components/WarframeDetailModal.vue')['default']
     WfPepImg: typeof import('./src/components/WfPepImg.vue')['default']
+    WireEntriesPanel: typeof import('./src/components/WireEntriesPanel.vue')['default']
     WorldStatePanel: typeof import('./src/components/world_state/WorldStatePanel.vue')['default']
   }
 }
